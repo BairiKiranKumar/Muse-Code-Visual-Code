@@ -45,3 +45,27 @@ test('approval subject renders shell stages', () => {
   });
   assert.equal(text, 'git push  |  echo hi');
 });
+
+test('parseCliUsage parses muse usage --json allowance', () => {
+  const raw = JSON.stringify({
+    allowance: {
+      asOfMs: 1797023209335,
+      source: 'mint',
+      tier: 'Muse Code High Usage',
+      weekly: { resetsAtMs: 1797206400000, usedPercent: 33 },
+      window: { resetsAtMs: 1797025035000, usedPercent: 101 },
+    },
+    hint: null,
+    reason: null,
+    schemaVersion: 1,
+  });
+  const parsed = fmt.parseCliUsage(raw);
+  assert.equal(parsed.tier, 'Muse Code High Usage');
+  const rows = fmt.usageRows(parsed, 1797023209335);
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].usedPercent, 101);
+  assert.equal(rows[0].barPercent, 100);
+  assert.equal(rows[1].usedPercent, 33);
+  assert.equal(fmt.parseCliUsage(''), null);
+  assert.equal(fmt.parseCliUsage('{"allowance":null}'), null);
+});

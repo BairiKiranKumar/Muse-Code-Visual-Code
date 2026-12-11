@@ -163,6 +163,7 @@ class MuseHostManager {
     this.client = null;
     this.spawning = null;
     this.usage = null;
+    this.usageFetch = null;
     this.controllers = new Set();
     this.lastConnectFailure = 0;
   }
@@ -178,6 +179,38 @@ class MuseHostManager {
     const override = process.env.MUSE_MONO_SDK_PATH;
     const entry = override || path.join(this.context.extensionPath, 'vendor', 'muse-sdk', 'dist', 'src', 'index.js');
     return import(pathToFileURL(entry).href);
+  }
+
+  async fetchCliUsage() {
+    if (this.usageFetch) return this.usageFetch;
+    this.usageFetch = new Promise((resolve) => {
+      let child;
+      let stdout = '';
+      let done = false;
+      const finish = (val) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        resolve(val);
+      };
+      const timer = setTimeout(() => {
+        try { if (child) child.kill(); } catch {}
+        finish(null);
+      }, 8000);
+      try {
+        child = spawnExec(['usage', '--json'], workspaceRoot());
+      } catch {
+        finish(null);
+        return;
+      }
+      child.stdout.on('data', (d) => { stdout += String(d); });
+      child.on('error', () => finish(null));
+      child.on('close', (code) => {
+        if (code !== 0) return finish(null);
+        finish(fmt.parseCliUsage(stdout));
+      });
+    }).finally(() => { this.usageFetch = null; });
+    return this.usageFetch;
   }
 
   async ensureClient(force) {
@@ -529,12 +562,27 @@ class ChatController {
     });
   }
 
-  async refreshUsage() {
-    if (!hostManager.client) return;
-    const result = await hostManager.client.readUsage();
-    if (result && result.usage) {
-      hostManager.usage = result.usage;
-      this.post({ type: 'usage', rows: fmt.usageRows(result.usage), tier: cleanTier(result.usage.tier) });
+  async refreshUsage(forceCli = false) {
+    let usage = null;
+    if (!forceCli && hostManager.client) {
+      try {
+        const result = await hostManager.client.readUsage();
+        if (result && result.usage) usage = result.usage;
+      } catch {}
+    }
+    if (!usage) {
+      usage = await hostManager.fetchCliUsage();
+    }
+    if (!usage && forceCli && hostManager.client) {
+      try {
+        const result = await hostManager.client.readUsage();
+        if (result && result.usage) usage = result.usage;
+      } catch {}
+    }
+    if (!usage && hostManager.usage) usage = hostManager.usage;
+    if (usage) {
+      hostManager.usage = usage;
+      hostManager.broadcast({ type: 'usage', rows: fmt.usageRows(usage), tier: cleanTier(usage.tier) });
       updateStatusBar();
     } else {
       this.post({ type: 'usage', rows: [], tier: '' });
@@ -649,7 +697,7 @@ class ChatController {
         case 'history': await this.showHistory(); break;
         case 'fork': await this.fork(); break;
         case 'rename': await this.rename(args); break;
-        case 'usage': await this.refreshUsage(); this.post({ type: 'showPanel', panel: 'usage' }); break;
+        case 'usage': await this.refreshUsage(true); this.post({ type: 'showPanel', panel: 'usage' }); break;
         case 'skills': await this.refreshSkills(); this.post({ type: 'showPanel', panel: 'skills' }); break;
         case 'tasks': await this.refreshTasks(); this.post({ type: 'showPanel', panel: 'tasks' }); break;
         case 'subagents': this.post({ type: 'showPanel', panel: 'subagents' }); break;
@@ -844,7 +892,7 @@ class ChatController {
       case 'setModel': await this.setModel(msg.modelId); break;
       case 'setEffort': await this.setEffort(msg.effort); break;
       case 'setApprovalMode': await this.setApprovalMode(msg.mode); break;
-      case 'refreshUsage': await this.refreshUsage(); break;
+      case 'refreshUsage': await this.refreshUsage(true); break;
       case 'refreshTasks': await this.refreshTasks(); break;
       case 'refreshSkills': await this.refreshSkills(); break;
       case 'openTerminal': openTerminal(); break;

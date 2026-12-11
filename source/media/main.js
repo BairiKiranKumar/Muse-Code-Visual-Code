@@ -420,7 +420,7 @@ function renderSessions() {
   const active = historySessions.filter((s) => s.current || /run|active|progress/i.test(s.status || '')).length;
   const q = sessionSearch.trim().toLowerCase();
   const list = historySessions.filter((s) => !q || (s.title || '').toLowerCase().includes(q));
-  const hasUsage = Boolean(accountTier || usageRowsState.length || contextRowState);
+  const hasUsage = Boolean(accountTier || usageRowsState.length || contextRowState || tokenLineState);
 
   $('viewSessions').innerHTML = `
     ${hasUsage ? `
@@ -432,7 +432,8 @@ function renderSessions() {
       ${usageCollapsed ? '' : `
         ${accountTier ? `<div class="kv"><span class="k">Plan</span><span class="v mono">${esc(accountTier)}</span></div>` : ''}
         ${usageMetersHtml()}
-        ${contextMeterHtml()}`}
+        ${contextMeterHtml()}
+        ${!contextRowState && tokenLineState ? `<div class="meter-reset">${esc(tokenLineState)}</div>` : ''}`}
     </section>` : ''}
     <section class="section" aria-label="Session manager">
       <div class="collapse-head"><span class="left">${icon('expand_more')}<span class="overline">Sessions</span></span>
@@ -474,7 +475,7 @@ function renderSessions() {
 
 /* ---------------- Usage Details (Only real host fields) ---------------- */
 function renderAccount() {
-  const hasUsage = usageRowsState.length > 0 || Boolean(contextRowState);
+  const hasUsage = usageRowsState.length > 0 || Boolean(contextRowState) || Boolean(tokenLineState);
   $('viewAccount').innerHTML = `
     <div class="view-head">
       <div class="brand"><span class="mark">M</span><span class="brand-text">Usage</span></div>
@@ -489,7 +490,7 @@ function renderAccount() {
     </section>` : ''}
     <section class="section" aria-label="Quota usage">
       <h2 class="overline">Limits &amp; Context</h2>
-      ${hasUsage ? `${usageMetersHtml()}${contextMeterHtml()}` : '<div class="empty-note">Usage limits appear here once reported by the Muse host.</div>'}
+      ${hasUsage ? `${usageMetersHtml()}${contextMeterHtml()}${!contextRowState && tokenLineState ? `<div class="meter-reset">${esc(tokenLineState)}</div>` : ''}` : '<div class="empty-note">Usage limits appear here once reported by the Muse host.</div>'}
       <button class="link-btn" data-action="manageUsage">Manage usage on muse.meta.com</button>
     </section>`;
 }
@@ -1006,6 +1007,8 @@ window.addEventListener('message', (event) => {
         `Session tokens: ${fmtNum(c.promptTokens)} in · ${fmtNum(c.outputTokens)} out` +
         (c.cacheReadTokens ? ` · ${fmtNum(c.cacheReadTokens)} cached` : '') + cost;
       updateInlineContext();
+      if (activeView === 'sessions') renderSessions();
+      if (activeView === 'account') renderAccount();
       break;
     }
     case 'todos': {

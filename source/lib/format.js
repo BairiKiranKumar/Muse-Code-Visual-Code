@@ -58,6 +58,31 @@ function usageRows(usage, nowMs) {
   return rows;
 }
 
+/** Parse `muse usage --json` stdout into a SubscriptionUsage-shaped object. */
+function parseCliUsage(raw) {
+  const text = String(raw || '').trim();
+  if (!text) return null;
+  let data = null;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    for (let i = lines.length - 1; i >= 0; i--) {
+      try { data = JSON.parse(lines[i]); break; } catch {}
+    }
+  }
+  const allowance = data && data.allowance;
+  if (!allowance || typeof allowance !== 'object') return null;
+  if (!allowance.window && !allowance.weekly && !allowance.tier) return null;
+  return {
+    tier: allowance.tier || '',
+    window: allowance.window || undefined,
+    weekly: allowance.weekly || undefined,
+    asOfMs: allowance.asOfMs,
+    source: allowance.source,
+  };
+}
+
 function contextRow(contextUsage) {
   if (!contextUsage) return null;
   const used = Number(contextUsage.usedTokens) || 0;
@@ -135,6 +160,6 @@ function approvalSubjectText(request) {
 }
 
 module.exports = {
-  clampPercent, formatTokens, formatReset, usageRows, contextRow,
+  clampPercent, formatTokens, formatReset, usageRows, parseCliUsage, contextRow,
   parseSlash, SLASH_COMMANDS, toolSummary, toolFilePath, approvalSubjectText,
 };
