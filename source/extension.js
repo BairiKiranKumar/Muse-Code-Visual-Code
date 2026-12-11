@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Muse Code — MONO (unofficial) v0.5.0
+ * Muse Code - MONO (unofficial) v0.5.0
  * Claude-Code / Codex-class VS Code front end for Meta's Muse Code CLI.
  */
 const vscode = require('vscode');
@@ -216,7 +216,7 @@ class MuseHostManager {
   async ensureClient(force) {
     if (this.client) return this.client;
     if (!force && Date.now() - this.lastConnectFailure < 15000) {
-      throw new Error('Muse Code CLI not found yet — install it, then press Recheck.');
+      throw new Error('Muse Code CLI not found yet. Install it, then press Recheck.');
     }
     if (this.spawning) return this.spawning;
     this.spawning = (async () => {
@@ -279,7 +279,7 @@ function updateStatusBar() {
   if (rows.length) bits.push(`${Math.round(rows[0].usedPercent)}% limit`);
   if (ctx && ctx.percent != null) bits.push(`${Math.round(ctx.percent)}% ctx`);
   statusBar.text = `$(sparkle) Muse${bits.length ? ' · ' + bits.join(' · ') : ''}`;
-  statusBar.tooltip = 'Muse Code — open chat';
+  statusBar.tooltip = 'Muse Code - open chat';
   statusBar.show();
 }
 
@@ -631,7 +631,7 @@ class ChatController {
       test: 'running tests, diagnosing failures, and verifying fixes',
     };
     const hint = roleHints[cleanRole.toLowerCase()] || cleanRole;
-    const delegatedPrompt = `Launch a subagent (role: ${cleanRole} — ${hint}) to handle the following task and report its concise result back:\n\n${cleanTask}`;
+    const delegatedPrompt = `Launch a subagent (role: ${cleanRole}, ${hint}) to handle the following task and report its concise result back:\n\n${cleanTask}`;
     await this.send({ text: delegatedPrompt, displayText: `/agent ${cleanRole} ${cleanTask}` });
   }
 
@@ -644,7 +644,7 @@ class ChatController {
     let session;
     try { session = await this.ensureSession(); }
     catch {
-      this.notice('MSP unavailable — running headless via muse exec for this prompt. Install/sign in to the CLI for approvals, subagents, and meters.', true);
+      this.notice('MSP unavailable: running headless via muse exec for this prompt. Install or sign in to the CLI for approvals, subagents, and meters.', true);
       await this.sendViaExec(prompt, msg);
       return;
     }
@@ -1067,7 +1067,7 @@ class ChatController {
   <div class="context-row">
     <button id="contextToggle" class="context-toggle" title="Attach active file, selection and diagnostics">
       <span class="switch" role="switch" aria-checked="true" aria-label="Attach editor context"><span class="knob"></span></span>
-      <span>Context</span>
+      <span><span class="ctx-text">Context</span></span>
     </button>
     <span id="activeFile">No active file</span>
     <span id="ctxPill" class="ctx-inline hidden"></span>
@@ -1078,7 +1078,7 @@ class ChatController {
   <div class="composer-card">
     <div class="composer-top">
       <label for="composer" class="sr-only">Ask Muse</label>
-      <textarea id="composer" rows="2" placeholder="Ask Muse... (/ commands, @ files, /agent subagents)"></textarea>
+      <textarea id="composer" rows="2" placeholder="Ask Muse... (/ for commands, @ to mention)"></textarea>
     </div>
     <div class="composer-toolbar">
       <div class="toolbar-left">
@@ -1091,7 +1091,7 @@ class ChatController {
       </div>
       <div class="toolbar-right">
         <button class="mode-btn" id="modeBtn" aria-haspopup="menu" title="Execution mode (Shift+Tab)">
-          <span id="modeIcon"></span><span id="modeLabel">Manual</span>
+          <span id="modeIcon"></span><span id="modeLabel" class="mode-label">Manual</span>
         </button>
         <button class="send-btn stop-btn hidden" id="stopBtn" aria-label="Stop current run" title="Stop"><span data-icon="stop"></span></button>
         <button class="send-btn" id="sendBtn" aria-label="Send prompt" title="Send prompt"><span data-icon="arrow_upward"></span></button>
@@ -1207,7 +1207,7 @@ async function installCli() {
 }
 
 function activate(context) {
-  output = vscode.window.createOutputChannel('Muse Code — MONO');
+  output = vscode.window.createOutputChannel('Muse Code - MONO');
   hostManager = new MuseHostManager(context);
   sidebarController = new ChatController(context, { isTab: false });
   activeController = sidebarController;

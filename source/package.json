@@ -1,6 +1,6 @@
 {
   "name": "muse-code-mono",
-  "displayName": "Muse Code \u2014 MONO",
+  "displayName": "Muse Code - MONO",
   "description": "Unofficial black-and-white VS Code front end for Meta's Muse Code CLI: multi-tab chats, streaming over the Muse Session Protocol, in-panel approvals and questions, Claude/Codex-style subagents with live streaming, dynamic model/effort/approval selectors, live usage-limit and context meters, compaction, history/fork/resume, todos, tasks, skills, @file mentions, and images.",
   "version": "0.5.0",
   "publisher": "muse-local",
@@ -203,7 +203,7 @@
       ]
     },
     "configuration": {
-      "title": "Muse Code \u2014 MONO",
+      "title": "Muse Code - MONO",
       "properties": {
         "museMono.executablePath": {
           "type": "string",

@@ -1,5 +1,5 @@
 'use strict';
-/* Muse Code — MONO v0.5.0 webview (Stitch MONO design).
+/* Muse Code - MONO v0.5.0 webview (ReUI + Muse Dark design).
    Zero hardcoded models/efforts, zero fake/placeholder account or usage fields,
    live subagent streaming + launcher, multi-tab support, smart scroll. */
 const vscode = acquireVsCodeApi();
@@ -57,6 +57,10 @@ const ICON_PATHS = {
   open_in_new: '<path d="M14 4h6v6M20 4L11 13M9 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-4"/>',
   image: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 3 3 3.5-3.5L20 17"/>',
   stop: '<rect x="7" y="7" width="10" height="10" rx="1.5"/>',
+  chevron_right: '<path d="M9 6l6 6-6 6"/>',
+  todo_done: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12.5l2.5 2.5L16 9"/>',
+  todo_active: '<rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="12" cy="12" r="3"/>',
+  todo_open: '<rect x="4" y="4" width="16" height="16" rx="2"/>',
 };
 function icon(name) {
   return `<span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON_PATHS[name] || ''}</svg></span>`;
@@ -142,7 +146,7 @@ function renderMarkdown(text) {
 function disclosure(label, bodyHtml, open) {
   return `<div class="disclosure">
     <button class="disclosure-head" data-action="toggleDisclosure" aria-expanded="${open ? 'true' : 'false'}">
-      <span class="chev">${open ? '▾' : '▸'}</span><span>${label}</span>
+      <span class="chev">${icon('chevron_right')}</span><span>${label}</span>
     </button>
     <div class="disclosure-body ${open ? '' : 'hidden'}">${bodyHtml}</div>
   </div>`;
@@ -220,7 +224,7 @@ function renderItem(record) {
       el.innerHTML = `<div class="role">YOU</div><div class="user-body">${esc(item.displayText || item.text || '')}</div>`;
       break;
     case 'agentMessage':
-      el.innerHTML = `<div class="role">MUSE${item.messagePhase === 'commentary' ? ' · WORKING' : ''}</div><div class="body">${renderMarkdown(record.raw || item.text || '…')}</div>`;
+      el.innerHTML = `<div class="role-row"><span class="role-badge">M</span><span class="role">MUSE${item.messagePhase === 'commentary' ? ' · WORKING' : ''}</span></div><div class="body">${renderMarkdown(record.raw || item.text || '…')}</div>`;
       break;
     case 'reasoning': {
       const text = (Array.isArray(item.summary) ? item.summary.join('\n') : '') || item.text || record.raw || '';
@@ -415,7 +419,7 @@ function updateInlineContext() {
   pill.title = contextRowState.label + (tokenLineState ? `\n${tokenLineState}` : '');
 }
 
-/* ---------------- Sessions & Usage (Live host data only — zero fake rows) ---------------- */
+/* ---------------- Sessions & Usage (Live host data only, zero fake rows) ---------------- */
 function renderSessions() {
   const active = historySessions.filter((s) => s.current || /run|active|progress/i.test(s.status || '')).length;
   const q = sessionSearch.trim().toLowerCase();
@@ -898,7 +902,6 @@ document.addEventListener('click', (event) => {
     const body = target.parentElement.querySelector('.disclosure-body');
     const open = body.classList.toggle('hidden') === false;
     target.setAttribute('aria-expanded', String(open));
-    target.querySelector('.chev').textContent = open ? '▾' : '▸';
     return;
   }
   if (simple[action]) { simple[action](event); return; }
@@ -1016,9 +1019,10 @@ window.addEventListener('message', (event) => {
       const list = msg.items || [];
       if (list.length) box.dataset.hasItems = '1'; else delete box.dataset.hasItems;
       box.classList.toggle('hidden', !list.length || activeView !== 'chat');
-      box.innerHTML = '<div class="todos-head">TODOS</div>' + list.map((t) =>
-        `<div class="todo ${esc(t.status)}"><span>${t.status === 'completed' ? '■' : t.status === 'inProgress' ? '◐' : '□'}</span> ${esc(t.status === 'inProgress' && t.activeForm ? t.activeForm : t.text)}</div>`
-      ).join('');
+      box.innerHTML = '<div class="todos-head">TODOS</div>' + list.map((t) => {
+        const todoIcon = t.status === 'completed' ? 'todo_done' : t.status === 'inProgress' ? 'todo_active' : 'todo_open';
+        return `<div class="todo ${esc(t.status)}"><span class="todo-icon">${icon(todoIcon)}</span><span class="todo-text">${esc(t.status === 'inProgress' && t.activeForm ? t.activeForm : t.text)}</span></div>`;
+      }).join('');
       break;
     }
     case 'models': models = msg.models || []; renderModels(); break;
@@ -1053,7 +1057,7 @@ window.addEventListener('message', (event) => {
     }
     case 'images':
       $('imageChips').innerHTML = (msg.images || []).map((img, i) =>
-        `<span class="chip">${esc(img.name)} <button data-action="removeImage" data-index="${i}" aria-label="Remove image">×</button></span>`).join('');
+        `<span class="chip"><span class="truncate">${esc(img.name)}</span><button class="chip-remove" data-action="removeImage" data-index="${i}" aria-label="Remove image">${icon('close')}</button></span>`).join('');
       break;
     case 'insertText':
       composer.value += msg.text;
@@ -1099,6 +1103,19 @@ window.addEventListener('message', (event) => {
       break;
   }
 });
+
+function syncResponsiveClasses() {
+  const w = document.body.clientWidth;
+  const h = document.body.clientHeight;
+  document.body.classList.toggle('is-compact', w > 0 && w <= 380);
+  document.body.classList.toggle('is-ultra-compact', w > 0 && w <= 280);
+  document.body.classList.toggle('is-short', h > 0 && h <= 440);
+}
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(syncResponsiveClasses).observe(document.body);
+}
+window.addEventListener('resize', syncResponsiveClasses);
+syncResponsiveClasses();
 
 renderWelcome();
 setMode('Manual', false);
