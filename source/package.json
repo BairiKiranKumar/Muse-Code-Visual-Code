@@ -1,0 +1,246 @@
+{
+  "name": "muse-code-mono",
+  "displayName": "Muse Code \u2014 MONO",
+  "description": "Unofficial black-and-white VS Code front end for Meta's Muse Code CLI: multi-tab chats, streaming over the Muse Session Protocol, in-panel approvals and questions, Claude/Codex-style subagents with live streaming, dynamic model/effort/approval selectors, live usage-limit and context meters, compaction, history/fork/resume, todos, tasks, skills, @file mentions, and images.",
+  "version": "0.5.0",
+  "publisher": "muse-local",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "AI",
+    "Chat"
+  ],
+  "keywords": [
+    "muse",
+    "muse code",
+    "meta",
+    "ai",
+    "coding agent",
+    "monochrome"
+  ],
+  "activationEvents": [
+    "onView:museMono.chat",
+    "onCommand:museMono.openChat",
+    "onCommand:museMono.openInTab",
+    "onCommand:museMono.newSession",
+    "onCommand:museMono.openTerminal"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "museMono",
+          "title": "Muse Code",
+          "icon": "media/activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "museMono": [
+        {
+          "type": "webview",
+          "id": "museMono.chat",
+          "name": "Chat",
+          "contextualTitle": "Muse Code",
+          "icon": "media/activity.svg"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "category": "Muse Code",
+        "command": "museMono.openChat",
+        "title": "Open Chat"
+      },
+      {
+        "category": "Muse Code",
+        "command": "museMono.openInTab",
+        "title": "New Chat in Editor Tab",
+        "icon": "$(add)"
+      },
+      {
+        "category": "Muse Code",
+        "command": "museMono.newSession",
+        "title": "New Chat",
+        "icon": "$(add)"
+      },
+      {
+        "category": "Muse Code",
+        "command": "museMono.openTerminal",
+        "title": "Open Full Muse TUI in Terminal"
+      },
+      {
+        "category": "Muse Code",
+        "command": "museMono.stop",
+        "title": "Stop Current Run"
+      },
+      {
+        "category": "Muse Code",
+        "command": "museMono.addSelection",
+        "title": "Ask About Selection"
+      },
+      {
+        "category": "Muse Code",
+        "command": "museMono.explainSelection",
+        "title": "Explain Selection"
+      },
+      {
+        "category": "Muse Code",
+        "command": "museMono.fixSelection",
+        "title": "Fix Selection"
+      },
+      {
+        "category": "Muse Code",
+        "command": "museMono.refactorSelection",
+        "title": "Refactor Selection"
+      },
+      {
+        "category": "Muse Code",
+        "command": "museMono.fixDiagnostics",
+        "title": "Fix Workspace Diagnostics"
+      },
+      {
+        "category": "Muse Code",
+        "command": "museMono.checkSetup",
+        "title": "Check Setup"
+      },
+      {
+        "category": "Muse Code",
+        "command": "museMono.login",
+        "title": "Sign In (muse login)"
+      },
+      {
+        "category": "Muse Code",
+        "command": "museMono.installCli",
+        "title": "Install Muse Code CLI"
+      },
+      {
+        "category": "Muse Code",
+        "command": "museMono.compact",
+        "title": "Compact Context"
+      },
+      {
+        "category": "Muse Code",
+        "command": "museMono.history",
+        "title": "Session History / Resume",
+        "icon": "$(history)"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "museMono.openChat",
+        "key": "ctrl+escape",
+        "mac": "cmd+escape"
+      },
+      {
+        "command": "museMono.openInTab",
+        "key": "ctrl+shift+escape",
+        "mac": "cmd+shift+escape"
+      },
+      {
+        "command": "museMono.addSelection",
+        "key": "ctrl+alt+k",
+        "mac": "cmd+alt+k",
+        "when": "editorHasSelection"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "museMono.openInTab",
+          "when": "view == museMono.chat",
+          "group": "navigation@1"
+        },
+        {
+          "command": "museMono.history",
+          "when": "view == museMono.chat",
+          "group": "navigation@2"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "museMono.addSelection",
+          "when": "editorHasSelection"
+        },
+        {
+          "command": "museMono.explainSelection",
+          "when": "editorHasSelection"
+        },
+        {
+          "command": "museMono.fixSelection",
+          "when": "editorHasSelection"
+        },
+        {
+          "command": "museMono.refactorSelection",
+          "when": "editorHasSelection"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "museMono.addSelection",
+          "group": "museMono@1",
+          "when": "editorHasSelection"
+        },
+        {
+          "command": "museMono.explainSelection",
+          "group": "museMono@2",
+          "when": "editorHasSelection"
+        },
+        {
+          "command": "museMono.fixSelection",
+          "group": "museMono@3",
+          "when": "editorHasSelection"
+        },
+        {
+          "command": "museMono.refactorSelection",
+          "group": "museMono@4",
+          "when": "editorHasSelection"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Muse Code \u2014 MONO",
+      "properties": {
+        "museMono.executablePath": {
+          "type": "string",
+          "default": "muse",
+          "description": "Path to the Muse Code CLI executable. A bare name is resolved via PATH and common install locations."
+        },
+        "museMono.includeEditorContext": {
+          "type": "boolean",
+          "default": true,
+          "description": "Attach the active file path, current selection, and that file's diagnostics to each chat prompt."
+        },
+        "museMono.maxContextChars": {
+          "type": "number",
+          "default": 20000,
+          "minimum": 0,
+          "description": "Maximum characters of selected code attached as context."
+        },
+        "museMono.model": {
+          "type": "string",
+          "default": "",
+          "description": "Optional model ID passed when starting a session. Empty uses the Muse Code CLI default."
+        },
+        "museMono.reasoningEffort": {
+          "type": "string",
+          "default": "",
+          "description": "Optional reasoning effort passed to the host. Empty uses the active model's CLI default."
+        },
+        "museMono.openNewChatInTab": {
+          "type": "boolean",
+          "default": true,
+          "description": "Open each New Chat in a dedicated editor tab (Claude Code / Codex style) instead of replacing the sidebar session."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "package": "npx -y @vscode/vsce package --no-dependencies",
+    "test": "node --test test/parser.test.js test/format.test.js"
+  }
+}
