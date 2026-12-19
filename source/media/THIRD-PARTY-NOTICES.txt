@@ -1,0 +1,13 @@
+The panel in media/dist is built from these third-party works.
+
+BoardUI free components and theme - MIT - https://www.boardui.com/license
+  Source in webview/components, webview/styles and webview/utils.
+  Its token-input, not used here, ports code from Vercel under Apache-2.0.
+React, React DOM - MIT - https://github.com/facebook/react
+React Aria Components - Apache-2.0 - https://github.com/adobe/react-spectrum
+Motion - MIT - https://github.com/motiondivision/motion
+tailwind-merge - MIT - https://github.com/dcastil/tailwind-merge
+Tailwind CSS - MIT - https://github.com/tailwindlabs/tailwindcss
+Remix Icon - Remix Icon License 1.0 - https://remixicon.com
+Inter - SIL Open Font License 1.1 - https://github.com/rsms/inter
+JetBrains Mono - SIL Open Font License 1.1 - https://github.com/JetBrains/JetBrainsMono

@@ -1,4 +1,9 @@
 test/**
+webview/**
+scripts/**
+node_modules/**
+tsconfig.json
+package-lock.json
 .vscode/**
 *.vsix
 INSTALL.md

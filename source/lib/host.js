@@ -16,7 +16,7 @@ const { CheckpointStore } = require('./checkpoints');
 const { scanTrustFiles } = require('./trust');
 const { startIdeTools } = require('./idetools');
 
-const config = () => vscode.workspace.getConfiguration('museMono');
+const config = () => vscode.workspace.getConfiguration('museCode');
 
 function folderOf(uri) {
   const folder = uri && vscode.workspace.getWorkspaceFolder(uri);
@@ -103,7 +103,7 @@ class HostManager {
 
   /* ---------------- Review hook ---------------- */
 
-  get consent() { return this.context.globalState.get('museMono.reviewConsent') || ''; }
+  get consent() { return this.context.globalState.get('museCode.reviewConsent') || ''; }
 
   /** Write the hook files and settings entry, then prove the command runs. */
   setUpReview() {
@@ -147,7 +147,7 @@ class HostManager {
         'Turn On Review'
       );
       if (choice !== 'Turn On Review') return false;
-      await this.context.globalState.update('museMono.reviewConsent', 'yes');
+      await this.context.globalState.update('museCode.reviewConsent', 'yes');
     }
     const state = await this.setUpReview();
     if (state !== 'on') {
@@ -161,7 +161,7 @@ class HostManager {
   async disableReview(remember = true) {
     try { hooks.uninstallHook({ file: hooks.settingsPath(), dir: this.hookDir }); }
     catch (err) { vscode.window.showErrorMessage(`Could not edit Muse settings: ${err.message}`); return; }
-    if (remember) await this.context.globalState.update('museMono.reviewConsent', 'no');
+    if (remember) await this.context.globalState.update('museCode.reviewConsent', 'no');
     this.reviewState = 'off';
     this.broadcastEnv();
     this.broadcastStatus();
@@ -186,7 +186,7 @@ class HostManager {
   /* ---------------- Host process ---------------- */
 
   async loadSdk() {
-    const entry = process.env.MUSE_MONO_SDK_PATH
+    const entry = process.env.MUSE_CODE_SDK_PATH
       || path.join(this.context.extensionPath, 'vendor', 'muse-sdk', 'dist', 'src', 'index.js');
     this.sdk = this.sdk || await import(pathToFileURL(entry).href);
     return this.sdk;
@@ -196,7 +196,7 @@ class HostManager {
   async decideTrust(root) {
     if (!hasWorkspace() || !vscode.workspace.isTrusted) return false;
     const { files, hash } = scanTrustFiles(root);
-    const all = this.context.globalState.get('museMono.trust') || {};
+    const all = this.context.globalState.get('museCode.trust') || {};
     const saved = all[root];
     if (saved && saved.hash === hash) return saved.trusted;
     const listed = files.length
@@ -212,12 +212,12 @@ class HostManager {
       'Trust Folder', "Don't Trust"
     );
     const trusted = choice === 'Trust Folder';
-    if (choice) await this.context.globalState.update('museMono.trust', { ...all, [root]: { hash, trusted } });
+    if (choice) await this.context.globalState.update('museCode.trust', { ...all, [root]: { hash, trusted } });
     return trusted;
   }
 
   async resetTrust() {
-    await this.context.globalState.update('museMono.trust', {});
+    await this.context.globalState.update('museCode.trust', {});
     await this.restart();
   }
 
@@ -232,7 +232,7 @@ class HostManager {
     if (this.trusted) args.push('--trust-workspace');
     if (config().get('contributorMode') === 'off') args.push('--contributor-mode', 'off');
     // Test seam: e.g. "--provider echo" to run without a model.
-    if (process.env.MUSE_MONO_SERVE_ARGS) args.push(...process.env.MUSE_MONO_SERVE_ARGS.split(' '));
+    if (process.env.MUSE_CODE_SERVE_ARGS) args.push(...process.env.MUSE_CODE_SERVE_ARGS.split(' '));
     return args;
   }
 
@@ -267,7 +267,7 @@ class HostManager {
         museBin: isPath ? exe : undefined,
         args: this.serveArgs(),
         cwd: root,
-        clientInfo: { name: 'muse_mono_vscode', version: this.context.extension.packageJSON.version },
+        clientInfo: { name: 'muse_code_vscode', version: this.context.extension.packageJSON.version },
         capabilities: { experimentalApi: true },
         onStderr: (chunk) => this.output.append(String(chunk)),
       });

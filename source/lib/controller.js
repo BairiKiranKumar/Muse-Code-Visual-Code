@@ -116,7 +116,7 @@ class ChatController {
     this.webview = null;
     this.container = null;
     this.session = null;
-    this.sessionId = this.isTab ? '' : (context.workspaceState.get('museMono.mspSessionId') || '');
+    this.sessionId = this.isTab ? '' : (context.workspaceState.get('museCode.mspSessionId') || '');
     this.mode = this.savedMode(this.sessionId);
     this.allowEdits = false;
     this.running = false;
@@ -185,7 +185,7 @@ class ChatController {
   }
 
   savedMode(sessionId) {
-    const saved = (this.context.workspaceState.get('museMono.modes') || {})[sessionId];
+    const saved = (this.context.workspaceState.get('museCode.modes') || {})[sessionId];
     if (saved && PROFILES[saved]) return saved;
     const preferred = config().get('defaultMode');
     return ['ask', 'accept', 'plan'].includes(preferred) ? preferred : 'ask';
@@ -193,10 +193,10 @@ class ChatController {
 
   saveMode() {
     if (!this.sessionId) return;
-    const all = { ...(this.context.workspaceState.get('museMono.modes') || {}), [this.sessionId]: this.mode };
+    const all = { ...(this.context.workspaceState.get('museCode.modes') || {}), [this.sessionId]: this.mode };
     const keys = Object.keys(all);
     for (const key of keys.slice(0, Math.max(0, keys.length - 100))) delete all[key];
-    this.context.workspaceState.update('museMono.modes', all);
+    this.context.workspaceState.update('museCode.modes', all);
   }
 
   postStatus(extra) {
@@ -221,7 +221,7 @@ class ChatController {
   }
 
   postEnv() {
-    const dismissed = this.context.globalState.get('museMono.dismissed') || [];
+    const dismissed = this.context.globalState.get('museCode.dismissed') || [];
     const banners = [];
     const add = (id, text, actions, dismissible = true) => {
       if (!dismissible || !dismissed.includes(id)) banners.push({ id, text, actions, dismissible });
@@ -246,7 +246,7 @@ class ChatController {
     if (prefill) this.pendingPrefill = prefill;
     this.host.active = this;
     if (this.isTab && this.container) this.container.reveal(undefined, false);
-    else await vscode.commands.executeCommand('museMono.chat.focus');
+    else await vscode.commands.executeCommand('museCode.chat.focus');
     this.flushPrefill();
     this.post({ type: 'focusComposer' });
     this.postStatus();
@@ -356,7 +356,7 @@ class ChatController {
     this.contextUsage = null;
     this.reviewed.clear();
     this.checkedCalls.clear();
-    if (!this.isTab) this.context.workspaceState.update('museMono.mspSessionId', this.sessionId);
+    if (!this.isTab) this.context.workspaceState.update('museCode.mspSessionId', this.sessionId);
     this.saveMode();
     this.history = await this.servedHistory(session);
     await this.host.own(this.sessionId, this);
@@ -408,12 +408,12 @@ class ChatController {
   autoTitle(text) {
     const title = fmt.chatTitle(text);
     if (!title || !this.sessionId) return;
-    const all = { ...(this.context.workspaceState.get('museMono.autoTitles') || {}) };
+    const all = { ...(this.context.workspaceState.get('museCode.autoTitles') || {}) };
     if (!all[this.sessionId]) {
       all[this.sessionId] = title;
       const keys = Object.keys(all);
       for (const key of keys.slice(0, Math.max(0, keys.length - 200))) delete all[key];
-      this.context.workspaceState.update('museMono.autoTitles', all);
+      this.context.workspaceState.update('museCode.autoTitles', all);
     }
     if (!this.title) this.setTitle(all[this.sessionId]);
   }
@@ -425,7 +425,7 @@ class ChatController {
     try {
       const items = this.allItems().map((i) => this.withCheckpoint(sanitizeItem(i))).filter(Boolean);
       if (items.length) this.post({ type: 'items', items });
-      const saved = (this.context.workspaceState.get('museMono.titles') || {})[this.sessionId];
+      const saved = (this.context.workspaceState.get('museCode.titles') || {})[this.sessionId];
       const first = items.find((i) => i.kind === 'userMessage');
       this.setTitle(saved || this.history.state.name || '');
       if (!saved && !this.history.state.name && first) this.autoTitle(first.displayText || first.text || '');
@@ -494,14 +494,14 @@ class ChatController {
       this.postStatus();
       return;
     }
-    if (mode === 'auto' && !this.context.globalState.get('museMono.autoConfirmed')) {
+    if (mode === 'auto' && !this.context.globalState.get('museCode.autoConfirmed')) {
       const choice = await vscode.window.showWarningMessage(
         'Turn on Auto mode?',
         { modal: true, detail: 'Muse edits files without asking and an AI reviewer decides most permission requests. Edits are still checkpointed when edit review is on.' },
         'Use Auto'
       );
       if (choice !== 'Use Auto') { this.postStatus(); return; }
-      await this.context.globalState.update('museMono.autoConfirmed', true);
+      await this.context.globalState.update('museCode.autoConfirmed', true);
     }
     await this.ensureSession();
     const previous = this.mode;
@@ -937,7 +937,7 @@ class ChatController {
     this.session = null;
     this.title = '';
     this.mode = this.savedMode('');
-    if (!this.isTab) await this.context.workspaceState.update('museMono.mspSessionId', '');
+    if (!this.isTab) await this.context.workspaceState.update('museCode.mspSessionId', '');
     this.post({ type: 'reset' });
     this.postStatus();
     await this.ensureSession(true);
@@ -1088,8 +1088,8 @@ class ChatController {
   async loadSessions() {
     const client = await this.host.ensureClient();
     const result = await client.listSessions({ workspaceRoot: workspaceRoot(), limit: 100 });
-    const titles = this.context.workspaceState.get('museMono.titles') || {};
-    const auto = this.context.workspaceState.get('museMono.autoTitles') || {};
+    const titles = this.context.workspaceState.get('museCode.titles') || {};
+    const auto = this.context.workspaceState.get('museCode.autoTitles') || {};
     const sessions = (result.sessions || [])
       .filter((s) => s.kind !== 'subagent' && (s.turnCount > 0 || s.sessionId === this.sessionId))
       .map((s) => ({
@@ -1111,11 +1111,11 @@ class ChatController {
 
   /** Muse cannot rename sessions on Windows, so names are kept in the workspace. */
   async rename(sessionId, name) {
-    const titles = { ...(this.context.workspaceState.get('museMono.titles') || {}) };
+    const titles = { ...(this.context.workspaceState.get('museCode.titles') || {}) };
     const value = name || await vscode.window.showInputBox({ prompt: 'Chat name', value: titles[sessionId] || '' });
     if (!value) return;
     titles[sessionId] = value.slice(0, 120);
-    await this.context.workspaceState.update('museMono.titles', titles);
+    await this.context.workspaceState.update('museCode.titles', titles);
     if (sessionId === this.sessionId) this.setTitle(titles[sessionId]);
     await this.loadSessions();
   }
@@ -1228,9 +1228,9 @@ class ChatController {
 
   async bannerAction(id, action) {
     if (action === 'dismiss') {
-      const dismissed = this.context.globalState.get('museMono.dismissed') || [];
-      await this.context.globalState.update('museMono.dismissed', [...new Set([...dismissed, id])]);
-      if (id === 'review') await this.context.globalState.update('museMono.reviewConsent', 'no');
+      const dismissed = this.context.globalState.get('museCode.dismissed') || [];
+      await this.context.globalState.update('museCode.dismissed', [...new Set([...dismissed, id])]);
+      if (id === 'review') await this.context.globalState.update('museCode.reviewConsent', 'no');
       this.host.broadcastEnv();
     } else if (action === 'enableReview') await this.host.enableReview();
     else if (action === 'setupSandbox') this.host.openTerminal('sandbox windows setup');
@@ -1287,8 +1287,8 @@ class ChatController {
       case 'refreshSkills': await this.refreshSkills(); break;
       case 'queryFiles': await this.queryFiles(msg.query, msg.seq); break;
       case 'openTerminal': this.host.openTerminal(); break;
-      case 'checkSetup': await vscode.commands.executeCommand('museMono.checkSetup'); break;
-      case 'installCli': await vscode.commands.executeCommand('museMono.installCli'); break;
+      case 'checkSetup': await vscode.commands.executeCommand('museCode.checkSetup'); break;
+      case 'installCli': await vscode.commands.executeCommand('museCode.installCli'); break;
       case 'login': this.host.openTerminal('login'); break;
       case 'recheck':
         this.host.lastConnectFailure = 0;
@@ -1335,7 +1335,7 @@ class ChatController {
         await vscode.window.showTextDocument(doc, { preview: true });
         break;
       }
-      case 'openSettings': await vscode.commands.executeCommand('workbench.action.openSettings', '@ext:muse-local.muse-code-mono'); break;
+      case 'openSettings': await vscode.commands.executeCommand('workbench.action.openSettings', '@ext:muse-local.muse-code'); break;
       case 'openExternal': {
         const url = String(msg.url || 'https://muse.meta.com');
         if (/^https:\/\//i.test(url)) await vscode.env.openExternal(vscode.Uri.parse(url));

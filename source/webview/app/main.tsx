@@ -1,0 +1,233 @@
+/* Muse Code panel, built on BoardUI. */
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import {
+  RiAddLine, RiArrowDownLine, RiArrowDownSLine, RiBarChartBoxLine, RiCheckboxCircleFill, RiCheckboxBlankCircleLine, RiErrorWarningFill,
+  RiHistoryLine, RiMoreFill, RiRobot2Line, RiSettings3Line, RiShieldCheckLine, RiSparklingLine, RiStackLine, RiTerminalBoxLine, RiWindowLine,
+} from '@remixicon/react';
+import { AgentThinking } from '@/components/application/agent-thinking/agent-thinking';
+import { Button } from '@/components/base/buttons/button';
+import { DropdownDivider, DropdownItem } from '@/components/base/dropdown/dropdown';
+import { Kbd } from '@/components/base/kbd/kbd';
+import { Notification } from '@/components/base/notification/notification';
+import { Spinner } from '@/components/base/spinner/spinner';
+import { cx } from '@/utils/cx';
+import { Composer } from './composer';
+import { statusWord } from './format';
+import { closeSuggest, connect, cycleMode, composer, send, set, showView, state, useApp } from './host';
+import { Menu } from './menu';
+import { Prompts } from './prompts';
+import { TranscriptEntry } from './transcript';
+import { CARD, IconButton, QUIET, SHRINK, type Icon } from './ui';
+import { FullView } from './views';
+
+const isTab = Boolean(document.body.dataset.tab);
+
+function MenuRow({ icon: RowIcon, label, onSelect }: { icon: Icon; label: string; onSelect: () => void }) {
+  return (
+    <DropdownItem onSelect={onSelect}>
+      <RowIcon className="size-4 shrink-0 text-foreground-icon-secondary" aria-hidden />
+      <span className="text-body-medium">{label}</span>
+    </DropdownItem>
+  );
+}
+
+function Header() {
+  const { title, view } = useApp();
+  const host = (type: string) => () => { set({ menu: '' }); send(type); };
+  const history = () => showView(view === 'history' ? '' : 'history');
+  return (
+    <header className="relative z-30 flex shrink-0 items-center gap-1 border-b border-separator-border px-2 py-1.5">
+      <h1 className="sr-only">Muse Code chat</h1>
+      <Button size="small" variant="secondary" trailingIcon={RiArrowDownSLine} title="Chat history" className={cx(QUIET, SHRINK, 'text-text-primary')} onClick={history}>
+        <span className="block truncate">{title}</span>
+      </Button>
+      <nav aria-label="Chat actions" className="ms-auto flex shrink-0 gap-0.5">
+        <IconButton icon={RiHistoryLine} label="Chat history" placement="bottom" className="max-[260px]:hidden" onClick={history} />
+        <IconButton icon={RiAddLine} label="New chat" placement="bottom" onClick={() => { showView(''); send('newSession'); }} />
+        <Menu name="more" label="More actions" iconOnly placement="bottom end" popoverClassName="w-60" trigger={<RiMoreFill className="size-[18px]" aria-hidden />}>
+          {isTab ? null : <MenuRow icon={RiWindowLine} label="Open new chat in editor tab" onSelect={host('openInTab')} />}
+          <MenuRow icon={RiBarChartBoxLine} label="Usage" onSelect={() => showView('usage')} />
+          <MenuRow icon={RiRobot2Line} label="Subagents" onSelect={() => showView('subagents')} />
+          <MenuRow icon={RiStackLine} label="Background tasks" onSelect={() => showView('tasks')} />
+          <MenuRow icon={RiSparklingLine} label="Skills" onSelect={() => showView('skills')} />
+          <DropdownDivider />
+          <MenuRow icon={RiTerminalBoxLine} label="Open Muse in terminal" onSelect={host('openTerminal')} />
+          <MenuRow icon={RiShieldCheckLine} label="Check setup" onSelect={host('checkSetup')} />
+          <MenuRow icon={RiSettings3Line} label="Settings" onSelect={host('openSettings')} />
+        </Menu>
+      </nav>
+    </header>
+  );
+}
+
+function Banners() {
+  const { banners } = useApp();
+  if (!banners.length) return null;
+  return (
+    <div className="flex max-h-[30vh] shrink-0 flex-col gap-2 overflow-y-auto px-2 pt-2">
+      {banners.map((b) => (
+        <Notification key={`${b.id}:${b.text}`} className="shrink-0" title={b.text} icon={RiErrorWarningFill}
+          dismissible={Boolean(b.dismissible)} closeLabel="Dismiss" onDismiss={() => send('bannerAction', { id: b.id, action: 'dismiss' })}
+          actions={b.actions.map((a: any) => ({ label: a.label, variant: 'secondary' as const, onClick: () => send('bannerAction', { id: b.id, action: a.id }) }))} />
+      ))}
+    </div>
+  );
+}
+
+function EmptyState({ connecting }: { connecting: boolean }) {
+  return (
+    <section className="flex flex-1 flex-col items-center justify-center gap-3 py-6 text-center">
+      <h2 className="text-title-3-medium text-text-primary">{connecting ? 'Connecting to Muse…' : 'What should Muse work on?'}</h2>
+      <p className="max-w-[34ch] text-body-regular leading-7 text-text-secondary [@media(max-height:440px)]:hidden">
+        Type <Kbd>@</Kbd> to mention a file, <Kbd>/</Kbd> for commands, and press <Kbd>Shift</Kbd> <Kbd>Tab</Kbd> to change mode.
+      </p>
+    </section>
+  );
+}
+
+/** Follows new output while you are at the bottom, and stays put once you scroll up. */
+function Messages() {
+  const { transcript, subagents, running, connecting, pinRequest } = useApp();
+  const scroller = useRef<HTMLElement>(null);
+  const pinned = useRef(true);
+  const [away, setAway] = useState(false);
+  const lastTop = useRef(0);
+  const stick = () => { const el = scroller.current; if (el && pinned.current) el.scrollTop = el.scrollHeight; };
+
+  useLayoutEffect(() => { pinned.current = true; setAway(false); stick(); }, [pinRequest]);
+  useLayoutEffect(stick, [transcript, subagents, running]);
+  useEffect(() => {
+    const observer = new ResizeObserver(stick);
+    observer.observe(scroller.current!);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <main ref={scroller} className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-3 py-3"
+        onScroll={() => {
+          const el = scroller.current!;
+          // Only scrolling up unpins: a layout change above the fold is not you leaving.
+          if (el.scrollHeight - el.scrollTop - el.clientHeight < 48) pinned.current = true;
+          else if (el.scrollTop < lastTop.current) pinned.current = false;
+          lastTop.current = el.scrollTop;
+          setAway(!pinned.current);
+        }}>
+        <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-3">
+          {transcript.length ? null : <EmptyState connecting={connecting} />}
+          <div role="log" aria-label="Conversation" aria-live="off" className="flex flex-col gap-3">
+            {transcript.map((entry) => (
+              <TranscriptEntry key={entry.key} entry={entry}
+                sub={entry.type === 'item' && entry.item.kind === 'subagent' ? subagents[entry.item.subagentId || entry.item.itemId] : undefined} />
+            ))}
+          </div>
+          {running ? (
+            <div className="flex items-center justify-between gap-2">
+              <AgentThinking variant="wave" label="Working" />
+              <span className="text-caption-1-regular text-text-tertiary max-[360px]:hidden">Esc to stop</span>
+            </div>
+          ) : null}
+        </div>
+      </main>
+      {away ? (
+        <Button size="xs" variant="secondary" leadingIcon={RiArrowDownLine} className="absolute bottom-1 left-1/2 -translate-x-1/2 rounded-full"
+          onClick={() => { pinned.current = true; setAway(false); stick(); composer.current?.focus(); }}>Latest</Button>
+      ) : null}
+    </div>
+  );
+}
+
+function Todos() {
+  const { todos } = useApp();
+  if (!todos.length) return null;
+  const done = todos.filter((t) => t.status === 'completed').length;
+  return (
+    <div role="region" aria-label="Task list" className={cx(CARD, 'max-h-[22vh] shrink-0 gap-1.5 overflow-y-auto')}>
+      <h2 className="text-caption-1-semibold text-text-secondary">Tasks {done}/{todos.length}</h2>
+      <ul className="flex flex-col gap-1">
+        {todos.map((t, i) => (
+          <li key={i} className={cx('flex min-w-0 items-start gap-2 text-body-2-regular break-words',
+            t.status === 'completed' ? 'text-text-tertiary line-through' : t.status === 'inProgress' ? 'text-body-2-medium text-text-primary' : 'text-text-secondary')}>
+            <span className="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center" aria-hidden>
+              {t.status === 'completed' ? <RiCheckboxCircleFill className="size-4 text-accent-500" />
+                : t.status === 'inProgress' ? <Spinner size="xs" className="text-accent-500" />
+                  : <RiCheckboxBlankCircleLine className="size-4 text-foreground-icon-tertiary" />}
+            </span>
+            <span className="sr-only">{statusWord(t.status)}: </span>
+            <span className="min-w-0">{t.status === 'inProgress' && t.activeForm ? t.activeForm : t.text}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function onKeyDown(event: KeyboardEvent) {
+  const target = event.target as HTMLElement;
+  if (event.key === 'Escape') {
+    if (event.defaultPrevented) return;
+    event.preventDefault();
+    if (state.menu) set({ menu: '' });
+    else if (state.suggest) closeSuggest();
+    else if (state.view) showView('');
+    else if (state.running) send('stop');
+    return;
+  }
+  if (event.key === 'Tab' && event.shiftKey && target === composer.current) { event.preventDefault(); cycleMode(); return; }
+  if (!target.matches('input, textarea') && /^[1-9]$/.test(event.key) && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const scope = target.closest('[data-prompt]')
+      || [...document.querySelectorAll('#prompts [data-prompt]')].reverse().find((el) => el.querySelector('[data-choice]:not(:disabled)'));
+    scope?.querySelectorAll<HTMLElement>('[data-choice]')[Number(event.key) - 1]?.click();
+    return;
+  }
+  const group = target.closest('[data-arrows]');
+  const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+  if (group && step) {
+    const options = [...group.querySelectorAll<HTMLElement>('button:not(:disabled)')];
+    const next = options[(options.indexOf(target) + step + options.length) % options.length];
+    if (next) { event.preventDefault(); next.focus(); }
+  }
+}
+
+function App() {
+  const { view, prompts, announcement } = useApp();
+  useEffect(() => {
+    document.addEventListener('keydown', onKeyDown);
+    connect();
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, []);
+  return (
+    <>
+      <Header />
+      <Banners />
+      {view ? <FullView view={view} /> : null}
+      {/* The chat stays mounted behind a view, so half-written answers survive. */}
+      <div className={view ? 'hidden' : 'flex min-h-0 flex-1 flex-col'}>
+        <Messages />
+        <footer className="relative z-20 shrink-0 px-2 pb-2">
+          <div className="mx-auto flex w-full max-w-2xl flex-col gap-2">
+            <Todos />
+            <Prompts prompts={prompts} />
+            <Composer />
+          </div>
+        </footer>
+      </div>
+      <div className="sr-only" role="status" aria-live="polite">{announcement}</div>
+    </>
+  );
+}
+
+/** BoardUI themes by a `.dark` class; VS Code says which one through the body class. */
+function followEditorTheme() {
+  const apply = () => {
+    const { classList } = document.body;
+    const dark = classList.contains('vscode-dark') || (classList.contains('vscode-high-contrast') && !classList.contains('vscode-high-contrast-light'));
+    document.documentElement.classList.toggle('dark', dark);
+  };
+  new MutationObserver(apply).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  apply();
+}
+
+followEditorTheme();
+createRoot(document.getElementById('root')!).render(<App />);

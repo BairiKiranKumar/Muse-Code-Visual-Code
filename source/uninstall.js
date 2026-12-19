@@ -3,7 +3,7 @@
 const hooks = require('./lib/hooks');
 
 try {
-  hooks.uninstallHook({ file: hooks.settingsPath(), dir: 'muse-local.muse-code-mono' });
+  hooks.uninstallHook({ file: hooks.settingsPath(), dir: 'muse-local.muse-code' });
 } catch (err) {
-  console.error(`Muse Code MONO: could not remove the review hook: ${err.message}`);
+  console.error(`Muse Code: could not remove the review hook: ${err.message}`);
 }

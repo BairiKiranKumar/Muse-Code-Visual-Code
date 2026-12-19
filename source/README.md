@@ -1,8 +1,9 @@
-# Muse Code — MONO (unofficial VS Code extension)
+# Muse Code (unofficial VS Code extension)
 
-A black-and-white VS Code front end for Meta's **Muse Code CLI**, on the MONO
-design system. It runs the `muse` you have installed, under your own account
-and plan.
+A VS Code front end for Meta's **Muse Code CLI**, built with
+[BoardUI](https://www.boardui.com) components in its default theme, light or
+dark to match your editor. It runs the `muse` you have installed, under your own
+account and plan.
 
 > Unofficial community project. Not made, endorsed, or supported by Meta.
 > "Muse" and "Muse Code" are Meta's names.
@@ -38,7 +39,7 @@ Pick one at the bottom of the composer, or press `Shift+Tab` to cycle the first 
 
 ## What's in the panel
 
-- A timeline of replies, thinking and tool calls, with command input and output
+- Replies, thinking and tool calls in order, with command input and output
   blocks and inline diffs. Questions and approvals dock above the composer.
 - **Rewind** on any of your messages: restore the files, the conversation, or both.
 - Chat history with search, resume, rename and fork.
@@ -85,22 +86,27 @@ An uninstall script also removes the entry, but not every editor runs it.
 
 | Setting | Purpose |
 | --- | --- |
-| `museMono.executablePath` | Path to `muse` |
-| `museMono.defaultMode` | Mode for new chats (`ask`, `accept`, `plan`) |
-| `museMono.openDiffOnReview` | Open the diff automatically (default on) |
-| `museMono.includeEditorContext` | Send file, selection and problems (default on) |
-| `museMono.maxContextChars` | Cap on attached selection size |
-| `museMono.ideTools` | Let Muse read diagnostics and editors in trusted folders |
-| `museMono.contributorMode` | `off` turns Muse's contributor mode off for editor chats |
-| `museMono.model`, `museMono.reasoningEffort` | Defaults for new chats |
-| `museMono.openNewChatInTab` | Open **New Chat** in a tab |
+| `museCode.executablePath` | Path to `muse` |
+| `museCode.defaultMode` | Mode for new chats (`ask`, `accept`, `plan`) |
+| `museCode.openDiffOnReview` | Open the diff automatically (default on) |
+| `museCode.includeEditorContext` | Send file, selection and problems (default on) |
+| `museCode.maxContextChars` | Cap on attached selection size |
+| `museCode.ideTools` | Let Muse read diagnostics and editors in trusted folders |
+| `museCode.contributorMode` | `off` turns Muse's contributor mode off for editor chats |
+| `museCode.model`, `museCode.reasoningEffort` | Defaults for new chats |
+| `museCode.openNewChatInTab` | Open **New Chat** in a tab |
 
 ## Develop
 
 ```bash
+npm install       # once, for the build tools
+npm run build     # webview/ into media/dist
+npm run typecheck
 npm test          # unit tests and the hook script, run as Muse runs it
-npm run package   # build the .vsix
+npm run package   # build, then make the .vsix
 ```
+
+Add a BoardUI component with `npx boardui add <name> --dir webview`.
 
 | Path | Contents |
 | --- | --- |
@@ -108,5 +114,7 @@ npm run package   # build the .vsix
 | `lib/controller.js` | One chat: session, modes, review, rewind |
 | `lib/host.js` | The `muse serve` process, trust, hook install |
 | `hook/review-hook.js` | The script Muse runs before a write |
-| `media/` | The webview; icon notices are in `ICONS-LICENSE.txt` |
+| `webview/app/` | The panel: React, using the components below |
+| `webview/components/`, `webview/styles/`, `webview/utils/` | BoardUI source, added by its CLI (`DropdownItem` gained a `disabled` prop) |
+| `media/` | Icons, third-party notices and the built panel |
 | `vendor/muse-sdk/` | Meta's `@muse-code/sdk` 1.4.28 runtime (MIT), unmodified |

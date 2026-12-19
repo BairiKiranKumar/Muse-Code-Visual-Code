@@ -3,7 +3,7 @@
  * A small Markdown renderer for chat messages. All input is HTML-escaped before
  * any markup is added, and links become buttons the host validates.
  */
-(function (root) {
+(function () {
   function esc(value) {
     return String(value == null ? '' : value)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -82,27 +82,25 @@
     return html;
   }
 
-  function render(source) {
+  /** Splits a message into escaped prose HTML and fenced code, which the panel draws as components. */
+  function blocks(source) {
     const parts = String(source || '').split(/^[ \t]*```([\w+#.-]*)[^\n]*\n?/m);
     // Fences alternate: prose, lang, code, (closing fence's lang), prose …
-    let html = '';
+    const out = [];
     let inCode = false;
     let lang = '';
     for (let i = 0; i < parts.length; i += 2) {
       const body = parts[i] || '';
-      if (inCode) {
-        const code = body.replace(/\n$/, '');
-        html += `<figure class="code-block"><figcaption><span>${esc(lang || 'code')}</span><button type="button" class="btn small" data-action="copyCode">Copy</button></figcaption><pre tabindex="0"><code>${esc(code)}</code></pre></figure>`;
-      } else {
-        html += prose(body);
-      }
+      if (inCode) out.push({ type: 'code', lang, code: body.replace(/\n$/, '') });
+      else if (body.trim()) out.push({ type: 'html', html: prose(body) });
       lang = parts[i + 1] || '';
       inCode = !inCode;
     }
-    return html;
+    return out;
   }
 
-  const api = { esc, render, inline };
-  if (typeof module === 'object' && module.exports) module.exports = api;
-  else root.MuseMarkdown = api;
-})(this);
+  const render = (source) => blocks(source).map((b) => (b.type === 'html' ? b.html
+    : `<figure><figcaption>${esc(b.lang || 'code')}</figcaption><pre tabindex="0"><code>${esc(b.code)}</code></pre></figure>`)).join('');
+
+  module.exports = { esc, render, blocks, inline };
+})();

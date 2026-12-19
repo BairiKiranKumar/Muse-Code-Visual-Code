@@ -1,0 +1,158 @@
+/* Full-panel views: history, usage, subagents, background tasks and skills. */
+import { useEffect, useRef, useState } from 'react';
+import { RiArrowLeftLine, RiEditLine } from '@remixicon/react';
+import { Button } from '@/components/base/buttons/button';
+import { Chip } from '@/components/base/badges/chip';
+import { InputBase } from '@/components/base/input/input';
+import { Meter } from '@/components/base/meter/meter';
+import { SearchField } from '@/components/base/search-field/search-field';
+import { SegmentedControl, SegmentedControlItem } from '@/components/base/segmented-control/segmented-control';
+import { cx } from '@/utils/cx';
+import { ago, dayGroup, plural, resetNote } from './format';
+import { insert, send, set, showView, useApp, type View } from './host';
+import { SubagentCard } from './transcript';
+import { CARD, IconButton, StatusIcon } from './ui';
+
+const TITLES: Record<Exclude<View, ''>, string> = { history: 'Chat history', usage: 'Usage', subagents: 'Subagents', tasks: 'Background tasks', skills: 'Skills' };
+const Empty = ({ children }: { children: React.ReactNode }) => <p className="p-4 text-center text-body-regular text-text-secondary">{children}</p>;
+
+function History() {
+  const { sessions, sessionQuery } = useApp();
+  const q = sessionQuery.trim().toLowerCase();
+  const list = sessions.filter((s) => !q || s.title.toLowerCase().includes(q));
+  let group = '';
+  return (
+    <>
+      <SearchField aria-label="Search chats" placeholder="Search chats" size="small" value={sessionQuery} onChange={(value) => set({ sessionQuery: value })} />
+      {list.length ? (
+        <div className="flex flex-col gap-0.5">
+          {list.map((s) => {
+            const next = dayGroup(s.updatedAt);
+            const head = next === group ? null : next;
+            group = next;
+            return (
+              <div key={s.sessionId} className="flex flex-col">
+                {head ? <h3 className="px-2 pt-3 pb-1 text-caption-1-semibold text-text-secondary">{head}</h3> : null}
+                <div className={cx('group/session flex min-w-0 items-center gap-1 rounded-2lg pe-1', s.current ? 'bg-background-primary-default shadow-card' : 'hover:bg-background-secondary-hover')}>
+                  <button type="button" aria-current={s.current || undefined} onClick={() => { showView(''); send('resume', { sessionId: s.sessionId }); }}
+                    className="flex min-w-0 flex-1 cursor-pointer items-baseline gap-2 rounded-2lg px-2 py-1.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring">
+                    <span className="min-w-0 flex-1 truncate text-body-regular text-text-primary">{s.title}</span>
+                    <span className="shrink-0 text-caption-1-regular text-text-tertiary" title={plural(s.turnCount || 0, 'turn')}>{ago(s.updatedAt)}</span>
+                  </button>
+                  <IconButton size="xs" icon={RiEditLine} label={`Rename ${s.title}`} tip="Rename"
+                    className="opacity-0 group-hover/session:opacity-100 focus-visible:opacity-100" onClick={() => send('rename', { sessionId: s.sessionId })} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : <Empty>{sessions.length ? 'No chats match your search.' : 'No chats in this folder yet.'}</Empty>}
+      <Button size="small" variant="secondary" className="w-fit" onClick={() => { showView(''); send('fork'); }}>Fork current chat</Button>
+    </>
+  );
+}
+
+const tone = (percent: number) => (percent >= 90 ? 'error' as const : percent >= 75 ? 'warning' as const : 'accent' as const);
+
+function Usage() {
+  const { usage, tier, context, tokens } = useApp();
+  return (
+    <>
+      {tier ? <p className="flex items-center justify-between gap-2 text-body-regular"><span>Plan</span><Chip variant="caption" color="blue">{tier}</Chip></p> : null}
+      {usage.length || context ? (
+        <div className={cx(CARD, 'gap-4')}>
+          {usage.map((r) => (
+            <Meter key={r.id} label={r.id === 'weekly' ? 'Weekly limit' : `${Math.round((r.windowMins || 300) / 60)}-hour limit`}
+              value={Math.max(0, Math.min(100, Number(r.usedPercent) || 0))} tone={tone(r.usedPercent)} description={resetNote(r)} />
+          ))}
+          {context ? (context.percent == null
+            ? <p className="flex justify-between gap-2 text-body-regular"><span>Context window</span><span className="text-text-secondary">{context.label}</span></p>
+            : <Meter label="Context window" value={Math.max(0, Math.min(100, context.percent))} valueLabel={context.label} tone={tone(context.percent)} description={tokens || undefined} />
+          ) : null}
+        </div>
+      ) : <Empty>Usage appears once Muse reports it.</Empty>}
+      {tokens && context?.percent == null ? <p className="text-caption-1-regular text-text-secondary">{tokens}</p> : null}
+      <div className="flex flex-wrap gap-2">
+        <Button size="small" variant="secondary" onClick={() => { showView(''); send('compact'); }}>Compact context</Button>
+        <Button size="small" variant="secondary" onClick={() => send('openExternal', { url: 'https://muse.meta.com' })}>Manage usage</Button>
+      </div>
+    </>
+  );
+}
+
+function Subagents() {
+  const { subagents, role } = useApp();
+  const [task, setTask] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!task.trim()) { input.current?.focus(); return; }
+    showView('');
+    send('spawnSubagent', { role, task: task.trim() });
+  };
+  const list = Object.values(subagents);
+  return (
+    <>
+      <form className={CARD} onSubmit={submit}>
+        <SegmentedControl aria-label="Subagent role" className="w-full flex-wrap" selectedKeys={[role]}
+          onSelectionChange={(keys) => { const next = [...keys][0]; if (next) set({ role: String(next) }); }}>
+          {['explore', 'implement', 'review', 'test'].map((r) => <SegmentedControlItem key={r} id={r} className="grow capitalize">{r}</SegmentedControlItem>)}
+        </SegmentedControl>
+        <InputBase ref={input} size="small" type="text" aria-label="Task for the subagent" placeholder={`Task for the ${role} subagent`} value={task} onChange={(e) => setTask(e.target.value)} />
+        <Button type="submit" size="small" className="w-fit">Start subagent</Button>
+      </form>
+      {list.length ? list.map((sub) => <SubagentCard key={sub.data.subagentId} sub={sub} />) : <Empty>No subagents in this chat.</Empty>}
+    </>
+  );
+}
+
+function Tasks() {
+  const { tasks } = useApp();
+  return (
+    <>
+      <Button size="small" variant="secondary" className="w-fit" onClick={() => send('refreshTasks')}>Refresh</Button>
+      {tasks.length ? tasks.map((t) => (
+        <div key={t.taskId} className={cx(CARD, 'flex-row items-center')}>
+          <StatusIcon status={t.status} />
+          <span className="min-w-0 flex-1 truncate font-mono text-caption-1-medium">{t.command || t.tool || t.kind}</span>
+          <Button size="xs" variant="secondary" onClick={() => send('taskStop', { taskId: t.taskId })}>Stop</Button>
+        </div>
+      )) : <Empty>No background tasks.</Empty>}
+    </>
+  );
+}
+
+function Skills() {
+  const { skills } = useApp();
+  if (!skills.length) return <Empty>Muse reported no skills.</Empty>;
+  return (
+    <div className="flex flex-col gap-2">
+      {skills.map((s) => (
+        <button key={s.selector} type="button" onClick={() => { showView(''); insert(`/${s.selector} `); }}
+          className={cx(CARD, 'cursor-pointer gap-0.5 text-start outline-none hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring')}>
+          <span className="font-mono text-caption-1-medium break-all text-text-primary">/{s.selector}</span>
+          <span className="text-body-2-regular break-words text-text-secondary">{s.description || s.displayName || ''}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const BODIES = { history: History, usage: Usage, subagents: Subagents, tasks: Tasks, skills: Skills };
+
+export function FullView({ view }: { view: Exclude<View, ''> }) {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => { ref.current?.focus(); }, [view]);
+  const Body = BODIES[view];
+  return (
+    <section ref={ref} tabIndex={-1} aria-label={TITLES[view]} className="min-h-0 flex-1 overflow-y-auto p-2 outline-none">
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-2">
+        <div className="flex items-center gap-1">
+          <IconButton icon={RiArrowLeftLine} label="Back to chat" tip="Back to chat (Esc)" placement="bottom" onClick={() => showView('')} />
+          <h2 className="text-headline-medium text-text-primary">{TITLES[view]}</h2>
+        </div>
+        <Body />
+      </div>
+    </section>
+  );
+}

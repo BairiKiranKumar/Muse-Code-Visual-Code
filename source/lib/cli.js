@@ -20,7 +20,7 @@ function windowsEngineIn(dir) {
 }
 
 /**
- * `configured` is the `museMono.executablePath` setting. A full path wins; a bare
+ * `configured` is the `museCode.executablePath` setting. A full path wins; a bare
  * name is looked up in the usual install folders, since editors often start with
  * a minimal PATH.
  */

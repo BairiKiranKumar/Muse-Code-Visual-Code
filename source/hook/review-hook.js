@@ -12,7 +12,7 @@ const http = require('http');
 const path = require('path');
 
 const HOSTS_DIR = path.join(__dirname, 'hosts');
-const DEADLINE_MS = Number(process.env.MUSE_MONO_HOOK_DEADLINE_MS) || 29 * 60 * 1000;
+const DEADLINE_MS = Number(process.env.MUSE_CODE_HOOK_DEADLINE_MS) || 29 * 60 * 1000;
 
 function alive(pid) {
   try { process.kill(pid, 0); return true; } catch (err) { return err.code === 'EPERM'; }

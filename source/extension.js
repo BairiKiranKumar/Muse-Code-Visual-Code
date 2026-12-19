@@ -1,5 +1,5 @@
 'use strict';
-/** Muse Code - MONO (unofficial): a VS Code front end for Meta's Muse Code CLI. */
+/** Muse Code (unofficial): a VS Code front end for Meta's Muse Code CLI. */
 const vscode = require('vscode');
 const fmt = require('./lib/format');
 const cli = require('./lib/cli');
@@ -40,7 +40,7 @@ async function openTab(prefill) {
   tabCount += 1;
   const media = vscode.Uri.joinPath(host.context.extensionUri, 'media');
   const panel = vscode.window.createWebviewPanel(
-    'museMono.chatTab',
+    'museCode.chatTab',
     tabCount === 1 ? 'Muse Code' : `Muse Code ${tabCount}`,
     { viewColumn: vscode.ViewColumn.Beside, preserveFocus: false },
     { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [media] }
@@ -120,7 +120,7 @@ async function withSelection(text) {
 }
 
 function activate(context) {
-  output = vscode.window.createOutputChannel('Muse Code - MONO');
+  output = vscode.window.createOutputChannel('Muse Code');
   host = new HostManager(context, output);
   sidebar = new ChatController(context, host);
   host.active = sidebar;
@@ -129,16 +129,16 @@ function activate(context) {
   host.onUsage = updateStatusBar;
 
   statusBar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 90);
-  statusBar.command = 'museMono.openChat';
+  statusBar.command = 'museCode.openChat';
   updateStatusBar();
   host.fetchCliUsage().then((u) => { if (u && !host.usage) host.setUsage(u); }).catch(() => {});
   const statusTimer = setInterval(() => updateStatusBar(), 60 * 1000);
 
-  const command = (name, run) => vscode.commands.registerCommand(`museMono.${name}`, run);
+  const command = (name, run) => vscode.commands.registerCommand(`museCode.${name}`, run);
   context.subscriptions.push(
     output, statusBar, { dispose: () => clearInterval(statusTimer) },
     vscode.workspace.registerTextDocumentContentProvider(REVIEW_SCHEME, documentProvider),
-    vscode.window.registerWebviewViewProvider('museMono.chat', {
+    vscode.window.registerWebviewViewProvider('museCode.chat', {
       resolveWebviewView(view) {
         sidebar.attachWebview(view.webview, view);
         view.onDidChangeVisibility(() => {
@@ -181,8 +181,8 @@ function activate(context) {
     vscode.window.onDidChangeTextEditorSelection(() => host.broadcastStatus()),
     vscode.workspace.onDidGrantWorkspaceTrust(() => host.restart()),
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration('museMono.executablePath') || e.affectsConfiguration('museMono.ideTools')) host.restart();
-      else if (e.affectsConfiguration('museMono')) host.broadcastStatus();
+      if (e.affectsConfiguration('museCode.executablePath') || e.affectsConfiguration('museCode.ideTools')) host.restart();
+      else if (e.affectsConfiguration('museCode')) host.broadcastStatus();
     })
   );
 

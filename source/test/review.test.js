@@ -11,7 +11,7 @@ const hooks = require('../lib/hooks');
 const { ReviewServer } = require('../lib/review');
 
 const SCRIPT = path.join(__dirname, '..', 'hook', 'review-hook.js');
-const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'muse mono test '));
+const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'muse code test '));
 
 function install(dir) {
   return hooks.writeHookFiles({ dir, scriptSource: SCRIPT, runtime: process.execPath });
@@ -89,7 +89,7 @@ test('hook: fails closed when a live panel is unreachable, or its input is unrea
 
 test('hook: denies on its own deadline instead of timing out', async () => {
   await withServer(() => new Promise(() => {}), async (dir) => {
-    const r = await runHook(dir, call('mine'), { MUSE_MONO_HOOK_DEADLINE_MS: '300' });
+    const r = await runHook(dir, call('mine'), { MUSE_CODE_HOOK_DEADLINE_MS: '300' });
     assert.equal(r.code, 0);
     assert.equal(decisionOf(r.stdout).permissionDecision, 'deny');
   });

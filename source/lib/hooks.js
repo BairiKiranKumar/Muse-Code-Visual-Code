@@ -118,7 +118,7 @@ function writeHookFiles({ dir, scriptSource, runtime, platform = process.platfor
 
 function writeSettings(file, data, existed) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  if (existed) fs.copyFileSync(file, `${file}.muse-mono-backup`);
+  if (existed) fs.copyFileSync(file, `${file}.muse-code-backup`);
   writeAtomic(file, `${JSON.stringify(data, null, 2)}\n`);
 }
 

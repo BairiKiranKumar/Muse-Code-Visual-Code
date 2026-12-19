@@ -1,8 +1,8 @@
 {
-  "name": "muse-code-mono",
-  "displayName": "Muse Code - MONO",
-  "description": "Unofficial black-and-white VS Code front end for Meta's Muse Code CLI: review edits as diffs before they are written, permission modes with a read-only Plan mode, rewind, chat history, @-mentions, subagents, and usage meters.",
-  "version": "1.1.2",
+  "name": "muse-code",
+  "displayName": "Muse Code",
+  "description": "Unofficial VS Code front end for Meta's Muse Code CLI: review edits as diffs before they are written, permission modes with a read-only Plan mode, rewind, chat history, @-mentions, subagents, and usage meters.",
+  "version": "2.0.0",
   "publisher": "muse-local",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -18,11 +18,10 @@
     "muse code",
     "meta",
     "ai",
-    "coding agent",
-    "monochrome"
+    "coding agent"
   ],
   "activationEvents": [
-    "onView:museMono.chat",
+    "onView:museCode.chat",
     "onStartupFinished"
   ],
   "main": "./extension.js",
@@ -30,17 +29,17 @@
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "museMono",
+          "id": "museCode",
           "title": "Muse Code",
           "icon": "media/activity.svg"
         }
       ]
     },
     "views": {
-      "museMono": [
+      "museCode": [
         {
           "type": "webview",
-          "id": "museMono.chat",
+          "id": "museCode.chat",
           "name": "Muse Code",
           "contextualTitle": "Muse Code",
           "icon": "media/activity.svg"
@@ -50,144 +49,144 @@
     "commands": [
       {
         "category": "Muse Code",
-        "command": "museMono.openChat",
+        "command": "museCode.openChat",
         "title": "Open Chat",
         "icon": "$(comment-discussion)"
       },
       {
         "category": "Muse Code",
-        "command": "museMono.openInTab",
+        "command": "museCode.openInTab",
         "title": "New Chat in Editor Tab",
         "icon": "$(add)"
       },
       {
         "category": "Muse Code",
-        "command": "museMono.newSession",
+        "command": "museCode.newSession",
         "title": "New Chat",
         "icon": "$(add)"
       },
       {
         "category": "Muse Code",
-        "command": "museMono.history",
+        "command": "museCode.history",
         "title": "Chat History",
         "icon": "$(history)"
       },
       {
         "category": "Muse Code",
-        "command": "museMono.openTerminal",
+        "command": "museCode.openTerminal",
         "title": "Open Muse in Terminal",
         "icon": "$(terminal)"
       },
       {
         "category": "Muse Code",
-        "command": "museMono.stop",
+        "command": "museCode.stop",
         "title": "Stop Current Run",
         "icon": "$(debug-stop)"
       },
       {
         "category": "Muse Code",
-        "command": "museMono.addSelection",
+        "command": "museCode.addSelection",
         "title": "Add Selection to Chat",
         "icon": "$(selection)"
       },
       {
         "category": "Muse Code",
-        "command": "museMono.explainSelection",
+        "command": "museCode.explainSelection",
         "title": "Explain Selection",
         "icon": "$(lightbulb)"
       },
       {
         "category": "Muse Code",
-        "command": "museMono.fixSelection",
+        "command": "museCode.fixSelection",
         "title": "Fix Selection",
         "icon": "$(wrench)"
       },
       {
         "category": "Muse Code",
-        "command": "museMono.refactorSelection",
+        "command": "museCode.refactorSelection",
         "title": "Refactor Selection",
         "icon": "$(edit)"
       },
       {
         "category": "Muse Code",
-        "command": "museMono.fixDiagnostics",
+        "command": "museCode.fixDiagnostics",
         "title": "Fix Workspace Problems",
         "icon": "$(checklist)"
       },
       {
         "category": "Muse Code",
-        "command": "museMono.acceptEdit",
+        "command": "museCode.acceptEdit",
         "title": "Accept Proposed Edit",
         "icon": "$(check)"
       },
       {
         "category": "Muse Code",
-        "command": "museMono.rejectEdit",
+        "command": "museCode.rejectEdit",
         "title": "Reject Proposed Edit",
         "icon": "$(close)"
       },
       {
         "category": "Muse Code",
-        "command": "museMono.enableReview",
+        "command": "museCode.enableReview",
         "title": "Turn On Edit Review",
         "icon": "$(eye)"
       },
       {
         "category": "Muse Code",
-        "command": "museMono.disableReview",
+        "command": "museCode.disableReview",
         "title": "Turn Off Edit Review",
         "icon": "$(eye-closed)"
       },
       {
         "category": "Muse Code",
-        "command": "museMono.resetTrust",
+        "command": "museCode.resetTrust",
         "title": "Reset Folder Trust",
         "icon": "$(shield)"
       },
       {
         "category": "Muse Code",
-        "command": "museMono.compact",
+        "command": "museCode.compact",
         "title": "Compact Context",
         "icon": "$(archive)"
       },
       {
         "category": "Muse Code",
-        "command": "museMono.checkSetup",
+        "command": "museCode.checkSetup",
         "title": "Check Setup",
         "icon": "$(check-all)"
       },
       {
         "category": "Muse Code",
-        "command": "museMono.login",
+        "command": "museCode.login",
         "title": "Sign In (muse login)",
         "icon": "$(account)"
       },
       {
         "category": "Muse Code",
-        "command": "museMono.installCli",
+        "command": "museCode.installCli",
         "title": "Install Muse Code CLI",
         "icon": "$(download)"
       }
     ],
     "keybindings": [
       {
-        "command": "museMono.openChat",
+        "command": "museCode.openChat",
         "key": "ctrl+escape",
         "mac": "cmd+escape"
       },
       {
-        "command": "museMono.openInTab",
+        "command": "museCode.openInTab",
         "key": "ctrl+shift+escape",
         "mac": "cmd+shift+escape"
       },
       {
-        "command": "museMono.addSelection",
+        "command": "museCode.addSelection",
         "key": "ctrl+alt+k",
         "mac": "cmd+alt+k",
         "when": "editorHasSelection"
       },
       {
-        "command": "museMono.addSelection",
+        "command": "museCode.addSelection",
         "key": "alt+k",
         "when": "editorTextFocus"
       }
@@ -195,100 +194,100 @@
     "menus": {
       "commandPalette": [
         {
-          "command": "museMono.addSelection",
+          "command": "museCode.addSelection",
           "when": "editorHasSelection"
         },
         {
-          "command": "museMono.explainSelection",
+          "command": "museCode.explainSelection",
           "when": "editorHasSelection"
         },
         {
-          "command": "museMono.fixSelection",
+          "command": "museCode.fixSelection",
           "when": "editorHasSelection"
         },
         {
-          "command": "museMono.refactorSelection",
+          "command": "museCode.refactorSelection",
           "when": "editorHasSelection"
         },
         {
-          "command": "museMono.acceptEdit",
+          "command": "museCode.acceptEdit",
           "when": "resourceScheme == muse-review"
         },
         {
-          "command": "museMono.rejectEdit",
+          "command": "museCode.rejectEdit",
           "when": "resourceScheme == muse-review"
         }
       ],
       "editor/context": [
         {
-          "command": "museMono.addSelection",
-          "group": "museMono@1",
+          "command": "museCode.addSelection",
+          "group": "museCode@1",
           "when": "editorHasSelection"
         },
         {
-          "command": "museMono.explainSelection",
-          "group": "museMono@2",
+          "command": "museCode.explainSelection",
+          "group": "museCode@2",
           "when": "editorHasSelection"
         },
         {
-          "command": "museMono.fixSelection",
-          "group": "museMono@3",
+          "command": "museCode.fixSelection",
+          "group": "museCode@3",
           "when": "editorHasSelection"
         },
         {
-          "command": "museMono.refactorSelection",
-          "group": "museMono@4",
+          "command": "museCode.refactorSelection",
+          "group": "museCode@4",
           "when": "editorHasSelection"
         }
       ],
       "editor/title": [
         {
-          "command": "museMono.acceptEdit",
+          "command": "museCode.acceptEdit",
           "when": "resourceScheme == muse-review",
           "group": "navigation@1"
         },
         {
-          "command": "museMono.rejectEdit",
+          "command": "museCode.rejectEdit",
           "when": "resourceScheme == muse-review",
           "group": "navigation@2"
         }
       ]
     },
     "configuration": {
-      "title": "Muse Code - MONO",
+      "title": "Muse Code",
       "properties": {
-        "museMono.executablePath": {
+        "museCode.executablePath": {
           "type": "string",
           "default": "muse",
           "description": "Path to the Muse Code CLI executable. A bare name is resolved via PATH and common install locations."
         },
-        "museMono.includeEditorContext": {
+        "museCode.includeEditorContext": {
           "type": "boolean",
           "default": true,
           "description": "Send the active file path, selection and that file's problems with each message."
         },
-        "museMono.maxContextChars": {
+        "museCode.maxContextChars": {
           "type": "number",
           "default": 20000,
           "minimum": 0,
           "description": "Maximum characters of selected code attached as context."
         },
-        "museMono.model": {
+        "museCode.model": {
           "type": "string",
           "default": "",
           "description": "Optional model ID passed when starting a session. Empty uses the Muse Code CLI default."
         },
-        "museMono.reasoningEffort": {
+        "museCode.reasoningEffort": {
           "type": "string",
           "default": "",
           "description": "Optional reasoning effort passed to the host. Empty uses the active model's CLI default."
         },
-        "museMono.openNewChatInTab": {
+        "museCode.openNewChatInTab": {
           "type": "boolean",
           "default": false,
           "description": "Open New Chat in an editor tab instead of replacing the current chat."
         },
-        "museMono.defaultMode": {
+        "museCode.defaultMode": {
           "type": "string",
           "enum": [
             "ask",
@@ -303,17 +302,17 @@
           "default": "ask",
           "description": "Permission mode for new chats."
         },
-        "museMono.openDiffOnReview": {
+        "museCode.openDiffOnReview": {
           "type": "boolean",
           "default": true,
           "description": "Open a diff editor when Muse asks to edit a file."
         },
-        "museMono.ideTools": {
+        "museCode.ideTools": {
           "type": "boolean",
           "default": true,
           "description": "In trusted folders, let Muse read diagnostics, the selection and open editors."
         },
-        "museMono.contributorMode": {
+        "museCode.contributorMode": {
           "type": "string",
           "enum": [
             "muse",
@@ -330,7 +329,10 @@
     }
   },
   "scripts": {
+    "build": "node scripts/build.js",
+    "typecheck": "tsc -p tsconfig.json",
     "test": "node --test \"test/*.test.js\"",
+    "vscode:prepublish": "npm run build",
     "package": "npx -y @vscode/vsce package --no-dependencies",
     "vscode:uninstall": "node ./uninstall.js"
   },
@@ -340,5 +342,21 @@
       "description": "In Restricted Mode Muse is read-only and project skills and hooks are not loaded."
     },
     "virtualWorkspaces": false
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@remixicon/react": "^4.9.0",
+    "@tailwindcss/cli": "^4.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
+    "motion": "^12.42.2",
+    "react": "^19.3.1",
+    "react-aria-components": "^1.17.0",
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.6.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2"
   }
 }

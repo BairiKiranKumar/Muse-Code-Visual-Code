@@ -11,14 +11,14 @@ const { propose, lineStats, callKey, targetPath } = require('../lib/editsim');
 const { CheckpointStore } = require('../lib/checkpoints');
 const { scanTrustFiles } = require('../lib/trust');
 const { startIdeTools } = require('../lib/idetools');
-const markdown = require('../media/markdown');
+const markdown = require('../webview/markdown');
 
-const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'muse-mono-'));
+const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'muse-code-'));
 
 test('settings merge keeps other hooks, replaces ours, and removes cleanly', () => {
   const theirs = { matcher: 'bash', hooks: [{ type: 'command', command: 'their.sh' }] };
   const before = { schema_version: 1, tui: { x: 1 }, hooks: { PreToolUse: [theirs], Stop: [{ hooks: [] }] } };
-  const dir = 'C:\\store\\muse-local.muse-code-mono\\review';
+  const dir = 'C:\\store\\muse-local.muse-code\\review';
   const ours = hooks.ownedBy(dir);
   const once = hooks.withHook(before, `${dir}\\hook.cmd`, ours);
   const twice = hooks.withHook(once, `${dir}\\hook.cmd`, ours);
@@ -40,7 +40,7 @@ test('settings install: never overwrites a file it cannot parse, and backs up', 
   const data = JSON.parse(fs.readFileSync(file, 'utf8'));
   assert.equal(data.contributor_mode_enabled, false);
   assert.equal(data.hooks.PreToolUse[0].matcher, 'write_file|edit_file');
-  assert.equal(fs.readFileSync(`${file}.muse-mono-backup`, 'utf8'), '{"contributor_mode_enabled":false}');
+  assert.equal(fs.readFileSync(`${file}.muse-code-backup`, 'utf8'), '{"contributor_mode_enabled":false}');
   hooks.uninstallHook({ file, dir });
   assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).hooks, undefined);
   fs.rmSync(dir, { recursive: true, force: true });
