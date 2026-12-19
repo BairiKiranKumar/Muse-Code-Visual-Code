@@ -20,7 +20,7 @@ function formatDuration(diffMs) {
   const mins = Math.round(diff / 60000);
   if (mins < 60) return `${mins}m`;
   const hours = Math.floor(mins / 60);
-  if (hours < 48) return `${hours}h ${mins % 60}m`;
+  if (hours < 24) return `${hours}h ${mins % 60}m`;
   const days = Math.floor(hours / 24);
   return `${days}d ${hours % 24}h`;
 }

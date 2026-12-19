@@ -1,8 +1,9 @@
 /* Full-panel views: history, usage, subagents, background tasks and skills. */
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { RiArrowLeftLine, RiEditLine } from '@remixicon/react';
 import { Button } from '@/components/base/buttons/button';
 import { Chip } from '@/components/base/badges/chip';
+import { Divider } from '@/components/base/divider/divider';
 import { InputBase } from '@/components/base/input/input';
 import { Meter } from '@/components/base/meter/meter';
 import { SearchField } from '@/components/base/search-field/search-field';
@@ -54,6 +55,12 @@ function History() {
 
 const tone = (percent: number) => (percent >= 90 ? 'error' as const : percent >= 75 ? 'warning' as const : 'accent' as const);
 
+/** One limit as BoardUI dashes: lit pills up to the level, with how much is left beside the label. */
+function LimitMeter({ label, percent, valueLabel, description }: { label: string; percent: number; valueLabel: string; description?: string }) {
+  const used = Math.max(0, Math.min(100, Number(percent) || 0));
+  return <Meter label={label} value={used} valueLabel={valueLabel} tone={tone(percent)} description={description || undefined} variant="dashes" size="lg" />;
+}
+
 function Usage() {
   const { usage, tier, context, tokens } = useApp();
   return (
@@ -61,13 +68,23 @@ function Usage() {
       {tier ? <p className="flex items-center justify-between gap-2 text-body-regular"><span>Plan</span><Chip variant="caption" color="blue">{tier}</Chip></p> : null}
       {usage.length || context ? (
         <div className={cx(CARD, 'gap-4')}>
-          {usage.map((r) => (
-            <Meter key={r.id} label={r.id === 'weekly' ? 'Weekly limit' : `${Math.round((r.windowMins || 300) / 60)}-hour limit`}
-              value={Math.max(0, Math.min(100, Number(r.usedPercent) || 0))} tone={tone(r.usedPercent)} description={resetNote(r)} />
-          ))}
-          {context ? (context.percent == null
-            ? <p className="flex justify-between gap-2 text-body-regular"><span>Context window</span><span className="text-text-secondary">{context.label}</span></p>
-            : <Meter label="Context window" value={Math.max(0, Math.min(100, context.percent))} valueLabel={context.label} tone={tone(context.percent)} description={tokens || undefined} />
+          {usage.map((r, i) => {
+            const used = Math.round(Number(r.usedPercent) || 0);
+            return (
+              <Fragment key={r.id}>
+                {i ? <Divider className="bg-border-button-default" /> : null}
+                <LimitMeter label={r.id === 'weekly' ? 'Weekly limit' : `${Math.round((r.windowMins || 300) / 60)}-hour limit`}
+                  percent={Number(r.usedPercent) || 0} valueLabel={`${used}% used · ${Math.max(0, 100 - used)}% left`} description={resetNote(r)} />
+              </Fragment>
+            );
+          })}
+          {context ? (
+            <Fragment>
+              {usage.length ? <Divider className="bg-border-button-default" /> : null}
+              {context.percent == null
+                ? <p className="flex justify-between gap-2 text-body-regular"><span>Context window</span><span className="text-text-secondary">{context.label}</span></p>
+                : <LimitMeter label="Context window" percent={context.percent} valueLabel={context.label} description={tokens} />}
+            </Fragment>
           ) : null}
         </div>
       ) : <Empty>Usage appears once Muse reports it.</Empty>}

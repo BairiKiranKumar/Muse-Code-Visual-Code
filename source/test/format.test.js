@@ -18,6 +18,12 @@ test('usage rows: window + weekly with reset text', () => {
   assert.equal(rows[1].usedPercent, 130);
 });
 
+test('duration switches to days after 24 hours', () => {
+  assert.equal(fmt.formatDuration(45 * 60000), '45m');
+  assert.equal(fmt.formatDuration((23 * 60 + 59) * 60000), '23h 59m');
+  assert.equal(fmt.formatDuration(46 * 3600000), '1d 22h');
+});
+
 test('context row computes percent and pressure label', () => {
   const row = fmt.contextRow({ usedTokens: 50000, windowTokens: 200000, pressure: 'warning' });
   assert.equal(row.percent, 25);

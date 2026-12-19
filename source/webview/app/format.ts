@@ -53,9 +53,11 @@ export function ago(iso: string) {
   return mins < 1440 ? `${Math.round(mins / 60)}h` : `${Math.round(mins / 1440)}d`;
 }
 
+/** "Resets in 1d 22h (12/22, 00:30)", worded like the status bar tooltip. */
 export function resetNote(row: any) {
-  if (!row.resetsAtMs) return row.reset || '';
+  const text = row.reset ? row.reset[0].toUpperCase() + row.reset.slice(1) : '';
+  if (!row.resetsAtMs) return text;
   const date = new Date(row.resetsAtMs);
-  const today = date.toDateString() === new Date().toDateString();
-  return `Resets ${today ? 'at' : date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) + ' at'} ${date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${text} (${date.getMonth() + 1}/${date.getDate()}, ${pad(date.getHours())}:${pad(date.getMinutes())})`;
 }
