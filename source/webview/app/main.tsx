@@ -140,13 +140,21 @@ function Messages() {
 
 function Todos() {
   const { todos } = useApp();
+  const [open, setOpen] = useState(true);
   // Once everything is done the card leaves; the host adds a summary under the reply.
   if (!todos.length || todos.every((t) => t.status === 'completed')) return null;
   const done = todos.filter((t) => t.status === 'completed').length;
   return (
     <div role="region" aria-label="Task list" className={cx(CARD, 'max-h-[22vh] shrink-0 gap-1.5 overflow-y-auto')}>
-      <h2 className="text-caption-1-semibold text-text-secondary">Tasks {done}/{todos.length}</h2>
-      <ul className="flex flex-col gap-1">
+      <h2>
+        <button type="button" aria-expanded={open} aria-controls="task-list-items" onClick={() => setOpen(!open)}
+          className="flex w-full cursor-pointer items-center gap-1 rounded-md text-start outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring">
+          <RiArrowDownSLine className={cx('size-4 shrink-0 text-text-secondary transition-transform', !open && '-rotate-90')} aria-hidden />
+          <span className="text-caption-1-semibold text-text-secondary">Tasks {done}/{todos.length}</span>
+          <span className="sr-only">{open ? '(collapse)' : '(expand)'}</span>
+        </button>
+      </h2>
+      {open ? <ul id="task-list-items" className="flex flex-col gap-1">
         {todos.map((t, i) => (
           <li key={i} className={cx('flex min-w-0 items-start gap-2 text-body-2-regular break-words',
             t.status === 'completed' ? 'text-text-tertiary line-through' : t.status === 'inProgress' ? 'text-body-2-medium text-text-primary' : 'text-text-secondary')}>
@@ -159,7 +167,7 @@ function Todos() {
             <span className="min-w-0">{t.status === 'inProgress' && t.activeForm ? t.activeForm : t.text}</span>
           </li>
         ))}
-      </ul>
+      </ul> : null}
     </div>
   );
 }

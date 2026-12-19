@@ -19,6 +19,12 @@ test('new chat opens in an editor tab by default', () => {
   assert.equal(setting.default, true);
 });
 
+test('task list collapses from its header', () => {
+  const main = read('webview/app/main.tsx');
+  assert.match(main, /aria-expanded=\{open\}/, 'the Tasks header button reports its expanded state');
+  assert.match(main, /aria-controls="task-list-items"/, 'the toggle controls the task list');
+});
+
 test('chat layout: transcript scrolls, composer sticks to the bottom at any height', () => {
   const css = read('webview/app/app.css');
   assert.match(css, /100dvh/, 'root height must anchor to the viewport, not the host-sized body');
