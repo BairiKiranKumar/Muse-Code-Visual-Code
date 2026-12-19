@@ -1,13 +1,13 @@
 {
   "name": "muse-code-mono",
   "displayName": "Muse Code - MONO",
-  "description": "Unofficial black-and-white VS Code front end for Meta's Muse Code CLI: multi-tab chats, streaming over the Muse Session Protocol, in-panel approvals and questions, Claude/Codex-style subagents with live streaming, dynamic model/effort/approval selectors, live usage-limit and context meters, compaction, history/fork/resume, todos, tasks, skills, @file mentions, and images.",
-  "version": "0.5.0",
+  "description": "Unofficial black-and-white VS Code front end for Meta's Muse Code CLI: review edits as diffs before they are written, permission modes with a read-only Plan mode, rewind, chat history, @-mentions, subagents, and usage meters.",
+  "version": "1.0.0",
   "publisher": "muse-local",
   "license": "MIT",
   "icon": "media/icon.png",
   "engines": {
-    "vscode": "^1.85.0"
+    "vscode": "^1.90.0"
   },
   "categories": [
     "AI",
@@ -23,10 +23,7 @@
   ],
   "activationEvents": [
     "onView:museMono.chat",
-    "onCommand:museMono.openChat",
-    "onCommand:museMono.openInTab",
-    "onCommand:museMono.newSession",
-    "onCommand:museMono.openTerminal"
+    "onStartupFinished"
   ],
   "main": "./extension.js",
   "contributes": {
@@ -70,8 +67,14 @@
       },
       {
         "category": "Muse Code",
+        "command": "museMono.history",
+        "title": "Chat History",
+        "icon": "$(history)"
+      },
+      {
+        "category": "Muse Code",
         "command": "museMono.openTerminal",
-        "title": "Open Full Muse TUI in Terminal"
+        "title": "Open Muse in Terminal"
       },
       {
         "category": "Muse Code",
@@ -81,7 +84,7 @@
       {
         "category": "Muse Code",
         "command": "museMono.addSelection",
-        "title": "Ask About Selection"
+        "title": "Add Selection to Chat"
       },
       {
         "category": "Muse Code",
@@ -101,7 +104,39 @@
       {
         "category": "Muse Code",
         "command": "museMono.fixDiagnostics",
-        "title": "Fix Workspace Diagnostics"
+        "title": "Fix Workspace Problems"
+      },
+      {
+        "category": "Muse Code",
+        "command": "museMono.acceptEdit",
+        "title": "Accept Proposed Edit",
+        "icon": "$(check)"
+      },
+      {
+        "category": "Muse Code",
+        "command": "museMono.rejectEdit",
+        "title": "Reject Proposed Edit",
+        "icon": "$(close)"
+      },
+      {
+        "category": "Muse Code",
+        "command": "museMono.enableReview",
+        "title": "Turn On Edit Review"
+      },
+      {
+        "category": "Muse Code",
+        "command": "museMono.disableReview",
+        "title": "Turn Off Edit Review"
+      },
+      {
+        "category": "Muse Code",
+        "command": "museMono.resetTrust",
+        "title": "Reset Folder Trust"
+      },
+      {
+        "category": "Muse Code",
+        "command": "museMono.compact",
+        "title": "Compact Context"
       },
       {
         "category": "Muse Code",
@@ -117,17 +152,6 @@
         "category": "Muse Code",
         "command": "museMono.installCli",
         "title": "Install Muse Code CLI"
-      },
-      {
-        "category": "Muse Code",
-        "command": "museMono.compact",
-        "title": "Compact Context"
-      },
-      {
-        "category": "Muse Code",
-        "command": "museMono.history",
-        "title": "Session History / Resume",
-        "icon": "$(history)"
       }
     ],
     "keybindings": [
@@ -146,6 +170,11 @@
         "key": "ctrl+alt+k",
         "mac": "cmd+alt+k",
         "when": "editorHasSelection"
+      },
+      {
+        "command": "museMono.addSelection",
+        "key": "alt+k",
+        "when": "editorTextFocus"
       }
     ],
     "menus": {
@@ -177,6 +206,14 @@
         {
           "command": "museMono.refactorSelection",
           "when": "editorHasSelection"
+        },
+        {
+          "command": "museMono.acceptEdit",
+          "when": "resourceScheme == muse-review"
+        },
+        {
+          "command": "museMono.rejectEdit",
+          "when": "resourceScheme == muse-review"
         }
       ],
       "editor/context": [
@@ -200,6 +237,18 @@
           "group": "museMono@4",
           "when": "editorHasSelection"
         }
+      ],
+      "editor/title": [
+        {
+          "command": "museMono.acceptEdit",
+          "when": "resourceScheme == muse-review",
+          "group": "navigation@1"
+        },
+        {
+          "command": "museMono.rejectEdit",
+          "when": "resourceScheme == muse-review",
+          "group": "navigation@2"
+        }
       ]
     },
     "configuration": {
@@ -213,7 +262,7 @@
         "museMono.includeEditorContext": {
           "type": "boolean",
           "default": true,
-          "description": "Attach the active file path, current selection, and that file's diagnostics to each chat prompt."
+          "description": "Send the active file path, selection and that file's problems with each message."
         },
         "museMono.maxContextChars": {
           "type": "number",
@@ -233,14 +282,60 @@
         },
         "museMono.openNewChatInTab": {
           "type": "boolean",
+          "default": false,
+          "description": "Open New Chat in an editor tab instead of replacing the current chat."
+        },
+        "museMono.defaultMode": {
+          "type": "string",
+          "enum": [
+            "ask",
+            "accept",
+            "plan"
+          ],
+          "enumDescriptions": [
+            "Ask before edits",
+            "Edit automatically",
+            "Plan mode (read-only)"
+          ],
+          "default": "ask",
+          "description": "Permission mode for new chats."
+        },
+        "museMono.openDiffOnReview": {
+          "type": "boolean",
           "default": true,
-          "description": "Open each New Chat in a dedicated editor tab (Claude Code / Codex style) instead of replacing the sidebar session."
+          "description": "Open a diff editor when Muse asks to edit a file."
+        },
+        "museMono.ideTools": {
+          "type": "boolean",
+          "default": true,
+          "description": "In trusted folders, let Muse read diagnostics, the selection and open editors."
+        },
+        "museMono.contributorMode": {
+          "type": "string",
+          "enum": [
+            "muse",
+            "off"
+          ],
+          "enumDescriptions": [
+            "Follow your Muse settings",
+            "Turn off for chats started here"
+          ],
+          "default": "muse",
+          "description": "Contributor mode for chats started in this editor."
         }
       }
     }
   },
   "scripts": {
+    "test": "node --test \"test/*.test.js\"",
     "package": "npx -y @vscode/vsce package --no-dependencies",
-    "test": "node --test test/parser.test.js test/format.test.js"
+    "vscode:uninstall": "node ./uninstall.js"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "In Restricted Mode Muse is read-only and project skills and hooks are not loaded."
+    },
+    "virtualWorkspaces": false
   }
 }

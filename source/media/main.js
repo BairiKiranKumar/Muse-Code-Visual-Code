@@ -1,1123 +1,1022 @@
 'use strict';
-/* Muse Code - MONO v0.5.0 webview (ReUI + Muse Dark design).
-   Zero hardcoded models/efforts, zero fake/placeholder account or usage fields,
-   live subagent streaming + launcher, multi-tab support, smart scroll. */
-const vscode = acquireVsCodeApi();
-const $ = (id) => document.getElementById(id);
-const messages = $('messages');
-const transcript = $('transcript');
-const composer = $('composer');
+/* Muse Code webview. Everything shown comes from the host; nothing is invented. */
+(function () {
+  const vscode = acquireVsCodeApi();
+  const { esc, render: markdown } = window.MuseMarkdown;
+  const $ = (id) => document.getElementById(id);
+  const send = (type, extra) => vscode.postMessage({ type, ...extra });
 
-let running = false;
-let connected = false;
-let selectedModel = '';
-let selectedEffort = '';
-let selectedApproval = 'onRequest';
-let selectedMode = 'Manual';
-let accountTier = '';
-let usageRowsState = [];
-let contextRowState = null;
-let tokenLineState = '';
-let models = [];
-let skills = [];
-let tasks = [];
-let historySessions = [];
-let activeView = 'chat';
-let activePanel = 'subagents';
-let accountReturnTo = 'sessions';
-let usageCollapsed = false;
-let sessionSearch = '';
-let sessionSearchOpen = false;
-let modelFilter = '';
-let commandFilter = '';
-let launcherRole = 'explore';
-const items = new Map();
-const subagents = new Map();
+  const messages = $('messages');
+  const transcript = $('transcript');
+  const composer = $('composer');
+  const isTab = Boolean(document.body.dataset.tab);
 
-const ICON_PATHS = {
-  close: '<path d="M6 6l12 12M18 6L6 18"/>',
-  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/>',
-  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-  add: '<path d="M12 5v14M5 12h14"/>',
-  history: '<path d="M4 12a8 8 0 1 1 2.3 5.6M4 12V6m0 6h6"/><path d="M12 8v4l3 2"/>',
-  tune: '<path d="M5 7h9M18 7h1M5 17h3M12 17h7"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
-  terminal: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9l3 3-3 3M12.5 15H17"/>',
-  bolt: '<path d="M13 2L4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/>',
-  arrow_upward: '<path d="M12 19V5M6 11l6-6 6 6"/>',
-  expand_more: '<path d="M6 9l6 6 6-6"/>',
-  filter_alt: '<path d="M4 5h16l-6.5 8v5.5L10 20v-7L4 5z"/>',
-  upload_file: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M12 17v-6M9.5 13.5L12 11l2.5 2.5"/>',
-  description: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>',
-  language: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/>',
-  pan_tool: '<path d="M8 21V10.5M8 10.5a1.8 1.8 0 0 1 3.6 0V6a1.8 1.8 0 0 1 3.6 0v4.5a1.8 1.8 0 0 1 3.6 0v5c0 3-2 5.5-5.4 5.5S8 18.5 8 15z"/>',
-  code: '<path d="M8.5 8L4 12l4.5 4M15.5 8L20 12l-4.5 4"/>',
-  checklist: '<path d="M4 6l1.5 1.5L8 5M11 6h9M4 12l1.5 1.5L8 11M11 12h9M4 18l1.5 1.5L8 17M11 18h9"/>',
-  auto_awesome: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/>',
-  add_comment: '<path d="M4 5h16v11H9l-5 4V5z"/><path d="M12 8v5M9.5 10.5h5"/>',
-  open_in_new: '<path d="M14 4h6v6M20 4L11 13M9 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-4"/>',
-  image: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 3 3 3.5-3.5L20 17"/>',
-  stop: '<rect x="7" y="7" width="10" height="10" rx="1.5"/>',
-  chevron_right: '<path d="M9 6l6 6-6 6"/>',
-  todo_done: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12.5l2.5 2.5L16 9"/>',
-  todo_active: '<rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="12" cy="12" r="3"/>',
-  todo_open: '<rect x="4" y="4" width="16" height="16" rx="2"/>',
-};
-function icon(name) {
-  return `<span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON_PATHS[name] || ''}</svg></span>`;
-}
-document.querySelectorAll('[data-icon]').forEach((el) => { el.innerHTML = icon(el.dataset.icon); });
+  const state = {
+    running: false, mode: 'ask', reviewOn: false, restricted: false, sessionId: '', runStarted: 0,
+    models: [], modelsLoaded: false, model: '', effort: '', skills: [], tasks: [], sessions: [], sessionQuery: '',
+    usage: [], tier: '', context: null, tokens: '', view: '', role: 'explore',
+    activeFile: '', selectedLines: 0, includeContext: true, pinned: true,
+  };
+  const items = new Map(); // itemId -> {data, el, raw, output, open:Set}
+  const subagents = new Map(); // id -> {data, steps, live}
+  const dirty = new Set();
 
-function esc(s) {
-  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
-function isNearBottom() {
-  return messages.scrollHeight - messages.scrollTop - messages.clientHeight < 100;
-}
-function scrollToBottom(force) {
-  if (force || isNearBottom()) messages.scrollTop = messages.scrollHeight;
-}
-function fmtNum(n) {
-  n = Number(n) || 0;
-  if (n >= 1e6) return `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M`;
-  if (n >= 1e3) return `${Math.round(n / 1e3)}k`;
-  return String(Math.round(n));
-}
-function relativeTime(iso) {
-  const t = Date.parse(iso || '');
-  if (!Number.isFinite(t)) return '';
-  const mins = Math.max(0, Math.round((Date.now() - t) / 60000));
-  if (mins < 60) return `${Math.max(1, mins)}m`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h`;
-  const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}d`;
-  return new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-}
-function resetLabel(row) {
-  if (row.resetsAtMs) {
-    const d = new Date(row.resetsAtMs);
-    const time = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }).toLowerCase();
-    if (d.toDateString() === new Date().toDateString()) return `Resets at ${time}`;
-    const day = d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
-    return `Resets ${day} at ${time}`;
+  /* ---------------- Icons ---------------- */
+  const PATHS = {
+    add: '<path d="M12 5v14M5 12h14"/>',
+    add_comment: '<path d="M4 5h16v11H9l-5 4V5z"/><path d="M12 8v5M9.5 10.5h5"/>',
+    history: '<path d="M4 12a8 8 0 1 1 2.3 5.6M4 12V6m0 6h6"/><path d="M12 8v4l3 2"/>',
+    more: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',
+    expand_more: '<path d="M6 9l6 6 6-6"/>',
+    chevron: '<path d="M9 6l6 6-6 6"/>',
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    failed: '<path d="M7 7l10 10M17 7L7 17"/>',
+    active: '<circle cx="12" cy="12" r="5" fill="currentColor"/>',
+    pending: '<circle cx="12" cy="12" r="5"/>',
+    warning: '<path d="M12 4l9 16H3L12 4z"/><path d="M12 10v4M12 17h.01"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/>',
+    arrow_upward: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+    arrow_down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+    stop: '<rect x="7" y="7" width="10" height="10" fill="currentColor"/>',
+    eye: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/>',
+    eye_off: '<path d="M4 4l16 16M9.5 5.4A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3 3.8M6.6 6.6A16.6 16.6 0 0 0 2 12s3.5 7 10 7a9.6 9.6 0 0 0 4-.9"/>',
+    pan_tool: '<path d="M8 21V10.5a1.8 1.8 0 0 1 3.6 0V6a1.8 1.8 0 0 1 3.6 0v4.5a1.8 1.8 0 0 1 3.6 0v5c0 3-2 5.5-5.4 5.5S8 18.5 8 15z"/>',
+    code: '<path d="M8.5 8L4 12l4.5 4M15.5 8L20 12l-4.5 4"/>',
+    checklist: '<path d="M4 6l1.5 1.5L8 5M11 6h9M4 12l1.5 1.5L8 11M11 12h9M4 18l1.5 1.5L8 17M11 18h9"/>',
+    bolt: '<path d="M13 2L4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/>',
+    rewind: '<path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 6 6"/>',
+    edit: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/>',
+  };
+  const icon = (name) => `<span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter">${PATHS[name] || ''}</svg></span>`;
+  const setIcon = (el, name) => { el.innerHTML = icon(name); };
+  document.querySelectorAll('[data-icon]').forEach((el) => setIcon(el, el.dataset.icon));
+
+  const MODES = [
+    { id: 'ask', icon: 'pan_tool', name: 'Ask before edits', desc: 'Shows each file edit and waits for you.' },
+    { id: 'accept', icon: 'code', name: 'Edit automatically', desc: 'Edits files without asking first.' },
+    { id: 'plan', icon: 'checklist', name: 'Plan mode', desc: 'Read-only. Proposes a plan before any change.' },
+    { id: 'auto', icon: 'bolt', name: 'Auto mode', desc: 'Edits without asking; an AI reviewer decides most permissions.' },
+  ];
+
+  /* ---------------- Formatting ---------------- */
+  const fmtNum = (n) => {
+    const v = Number(n) || 0;
+    if (v >= 1e6) return `${(v / 1e6).toFixed(v >= 1e7 ? 0 : 1)}M`;
+    return v >= 1e3 ? `${Math.round(v / 1e3)}k` : String(Math.round(v));
+  };
+  const EFFORTS = { none: 'None', minimal: 'Minimal', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra high', max: 'Max', ultra: 'Ultra' };
+  const effortName = (e) => EFFORTS[e] || e || '';
+  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  const isLive = (status) => /progress|running|active/i.test(String(status || ''));
+
+  function statusMark(status) {
+    const s = String(status || '');
+    let kind = ['pending', 'Pending'];
+    if (/fail|error|declin|reject|denied/i.test(s)) kind = ['failed', 'Failed'];
+    else if (/cancel|interrupt|stop/i.test(s)) kind = ['failed', 'Stopped'];
+    else if (/complete|success|done|closed/i.test(s)) kind = ['check', 'Done'];
+    else if (isLive(s)) kind = ['active', 'Running'];
+    return `<span class="status ${kind[0]}" title="${kind[1]}">${icon(kind[0])}<span class="sr-only">${kind[1]}</span></span>`;
   }
-  return row.reset ? `Resets ${row.reset.replace(/^resets\s*/i, '')}` : '';
-}
-function usageTitle(row) {
-  if (row.id === 'weekly') return 'Weekly (7 day)';
-  const hours = row.windowMins ? Math.round(row.windowMins / 60) : 5;
-  return `Session (${hours}hr)`;
-}
-function effortShort(effort) {
-  if (!effort) return '';
-  return { low: 'Low', medium: 'Med', high: 'High', xhigh: 'XHigh', max: 'Max', ultra: 'Ultra', minimal: 'Min', none: 'None' }[effort] || effort;
-}
-function effortLong(effort) {
-  if (!effort) return '';
-  return { low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra high', max: 'Max', ultra: 'Ultra', minimal: 'Minimal', none: 'None' }[effort] || effort;
-}
 
-function renderMarkdown(text) {
-  const parts = String(text || '').split(/```(\w*)\n?([\s\S]*?)(?:```|$)/g);
-  let html = '';
-  const inline = (s) => s.replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-  for (let i = 0; i < parts.length; i += 3) {
-    const prose = parts[i] || '';
-    html += prose.split(/\n{2,}/).map((block) => {
-      const lines = block.split('\n').filter((l) => l.trim().length);
-      if (!lines.length) return '';
-      if (lines.every((l) => /^\s*[-*]\s+/.test(l))) {
-        return '<ul>' + lines.map((l) => `<li>${inline(esc(l.replace(/^\s*[-*]\s+/, '')))}</li>`).join('') + '</ul>';
+  const TOOL_NAMES = [
+    [/^read/i, 'Read'], [/^edit/i, 'Edit'], [/^write/i, 'Write'], [/bash|shell|exec|command/i, 'Run'],
+    [/grep|search/i, 'Search'], [/glob|^list/i, 'List'], [/web|fetch|browse/i, 'Web'], [/subagent|spawn/i, 'Agent'],
+  ];
+  const toolName = (tool) => {
+    const hit = TOOL_NAMES.find(([re]) => re.test(tool || ''));
+    return hit ? hit[1] : String(tool || 'Tool').replace(/^mcp__/, '').replace(/__/g, ' · ');
+  };
+  const pretty = (args) => { try { return JSON.stringify(JSON.parse(args), null, 2); } catch { return args; } };
+
+  /* ---------------- Scrolling and announcements ---------------- */
+  const nearBottom = () => messages.scrollHeight - messages.scrollTop - messages.clientHeight < 48;
+  function follow(force) {
+    if (force) state.pinned = true;
+    if (state.pinned) messages.scrollTop = messages.scrollHeight;
+    $('jumpBtn').classList.toggle('hidden', state.pinned || Boolean(state.view));
+  }
+  messages.addEventListener('scroll', () => {
+    state.pinned = nearBottom();
+    $('jumpBtn').classList.toggle('hidden', state.pinned);
+  });
+  const announce = (text) => { $('announcer').textContent = ''; setTimeout(() => { $('announcer').textContent = text; }, 50); };
+  const showEmpty = () => $('empty').classList.toggle('hidden', transcript.children.length > 0);
+
+  /* ---------------- Transcript items ---------------- */
+  function disclosure(record, key, head, body, cls) {
+    const open = record.open.has(key);
+    return `<div class="disclosure ${cls || ''}">
+      <button type="button" class="disclosure-head" data-action="disclose" data-key="${key}" aria-expanded="${open}">
+        <span class="chev">${icon('chevron')}</span>${head}
+      </button>
+      <div class="disclosure-body ${open ? '' : 'hidden'}">${body}</div>
+    </div>`;
+  }
+
+  function toolHtml(record, item) {
+    const target = item.filePath || item.toolSummary || '';
+    const patch = item.patchSummary
+      ? `<span class="stats"><span>+${item.patchSummary.added}</span> <span>−${item.patchSummary.removed}</span></span>` : '';
+    const output = item.visibleOutput || record.output || '';
+    const body = `
+      ${item.args ? `<p class="label">Input</p><pre tabindex="0">${esc(pretty(item.args))}</pre>` : ''}
+      ${output ? `<p class="label">Output</p><pre tabindex="0">${esc(output)}</pre>` : ''}
+      ${!item.args && !output ? '<p class="label">No details yet.</p>' : ''}`;
+    const actions = [
+      item.hasDiff ? `<button type="button" class="btn small" data-action="editDiff" data-call="${esc(item.callId)}">View diff</button>` : '',
+      !item.hasDiff && item.patchRefId ? `<button type="button" class="btn small" data-action="viewPatch" data-item="${esc(item.itemId)}" data-ref="${esc(item.patchRefId)}">View patch</button>` : '',
+      item.filePath ? `<button type="button" class="btn small" data-action="openFile" data-path="${esc(item.filePath)}">Open file</button>` : '',
+      item.outputRefId ? `<button type="button" class="btn small" data-action="viewOutput" data-item="${esc(item.itemId)}" data-ref="${esc(item.outputRefId)}">Full output</button>` : '',
+    ].join('');
+    const head = `${statusMark(item.status)}<span class="tool-name">${esc(toolName(item.tool))}</span>
+      <span class="tool-target" title="${esc(target)}">${esc(target)}</span>${patch}`;
+    return `${disclosure(record, 'tool', head, body, 'tool')}
+      ${item.failureReason ? `<p class="error">${icon('warning')}<span>${esc(item.failureReason)}</span></p>` : ''}
+      ${actions ? `<div class="actions">${actions}</div>` : ''}`;
+  }
+
+  function subagentButtons(data) {
+    const id = esc(data.subagentId || '');
+    const names = isLive(data.controlStatus || data.status)
+      ? [['message', 'Message'], ['interrupt', 'Interrupt'], ['stop', 'Stop']]
+      : [['readResult', 'View result'], ['followup', 'Follow up'], ['resume', 'Resume'], ['close', 'Close']];
+    return `<div class="actions">${names.map(([a, label]) => `<button type="button" class="btn small" data-action="subagent" data-act="${a}" data-id="${id}">${label}</button>`).join('')}</div>`;
+  }
+
+  const stepHtml = (step) => `<li>${statusMark(step.status)}<span>${esc(step.kind === 'toolCall'
+    ? `${toolName(step.tool)} ${step.filePath || step.toolSummary || ''}`
+    : step.kind === 'reasoning' ? 'Thinking' : String(step.text || step.fallbackText || step.kind || '').slice(0, 160))}</span></li>`;
+
+  function subagentCard(record, sub) {
+    const data = sub.data;
+    const status = data.controlStatus || data.status;
+    return `<div class="card">
+      <div class="card-head">${statusMark(status)}<span class="card-title">Subagent${data.role ? ` · ${esc(data.role)}` : ''}</span></div>
+      ${data.objective ? `<p class="card-sub">${esc(data.objective)}</p>` : ''}
+      ${sub.live && isLive(status) ? `<div class="md muted">${markdown(sub.live.slice(-600))}</div>` : ''}
+      ${data.result && data.result.summary ? `<div class="md">${markdown(data.result.summary)}</div>` : ''}
+      ${data.failureReason ? `<p class="error">${icon('warning')}<span>${esc(data.failureReason)}</span></p>` : ''}
+      ${sub.steps.length ? disclosure(record, 'steps', `<span>${plural(sub.steps.length, 'step')}</span>`, `<ul class="steps">${sub.steps.map(stepHtml).join('')}</ul>`) : ''}
+      ${subagentButtons(data)}
+    </div>`;
+  }
+
+  function subagentFor(id, data) {
+    if (!subagents.has(id)) subagents.set(id, { data: { subagentId: id }, steps: [], live: '' });
+    const sub = subagents.get(id);
+    if (data) sub.data = { ...sub.data, ...data };
+    return sub;
+  }
+
+  function renderItem(record) {
+    const item = record.data;
+    const el = record.el;
+    let html = '';
+    switch (item.kind) {
+      case 'userMessage':
+        html = `<h2 class="sr-only">You</h2><div class="user-body">${esc(item.displayText || item.text || '')}</div>
+          <button type="button" class="rewind" data-action="rewind" data-item="${esc(item.itemId)}" title="Rewind to before this message">${icon('rewind')}<span>Rewind</span></button>`;
+        break;
+      case 'agentMessage': {
+        const text = record.raw || item.text || '';
+        html = text ? `<h2 class="sr-only">Muse</h2><div class="md">${markdown(text)}</div>` : '';
+        break;
       }
-      if (lines.length === 1 && /^#{1,4}\s+/.test(lines[0])) {
-        return `<h3>${inline(esc(lines[0].replace(/^#{1,4}\s+/, '')))}</h3>`;
+      case 'reasoning': {
+        const text = (Array.isArray(item.summary) ? item.summary.join('\n') : '') || record.raw || item.text || '';
+        html = text ? disclosure(record, 'think', `<span>${isLive(item.status) ? 'Thinking…' : 'Thought'}</span>`, `<div class="md muted">${markdown(text)}</div>`, 'thinking') : '';
+        break;
       }
-      return `<p>${lines.map((l) => inline(esc(l))).join('<br>')}</p>`;
+      case 'toolCall': html = toolHtml(record, item); break;
+      case 'subagent': html = subagentCard(record, subagentFor(item.subagentId || item.itemId, item)); break;
+      case 'compaction':
+        html = `<p class="divider">Context compacted${item.tokensBefore ? ` · ${fmtNum(item.tokensBefore)} → ${fmtNum(item.tokensAfter)} tokens` : ''}</p>`;
+        break;
+      case 'workflow':
+        html = `<div class="card"><div class="card-head">${statusMark(item.status)}<span class="card-title">Workflow</span></div>
+          <ul class="steps">${(item.children || []).map((c) => `<li>${statusMark(c.status)}<span>${esc(c.label || c.childId)}</span></li>`).join('')}</ul>
+          ${item.finalSummary ? `<div class="md">${markdown(item.finalSummary)}</div>` : ''}</div>`;
+        break;
+      case 'userShell':
+        html = `<div class="card"><div class="card-head">${statusMark(item.status)}<code class="card-title">! ${esc(item.commandText || '')}</code></div>
+          ${item.visibleOutput ? `<pre tabindex="0">${esc(item.visibleOutput)}</pre>` : ''}</div>`;
+        break;
+      case 'hookRun':
+        // Hooks that worked are noise; a failed one means an edit may not have been reviewed.
+        html = /fail|error/i.test(item.status || '')
+          ? `<p class="error">${icon('warning')}<span>A Muse hook failed (${esc(item.event || item.label || '')}). ${esc(item.reason || '')}</span></p>` : '';
+        break;
+      default: {
+        const text = item.fallbackText || item.text || item.message || '';
+        html = text ? `<p class="notice">${esc(text)}</p>` : '';
+      }
+    }
+    el.innerHTML = html;
+    el.classList.toggle('hidden', !html);
+  }
+
+  function upsert(item) {
+    if (!item || !item.itemId) return;
+    let record = items.get(item.itemId);
+    if (!record) {
+      const el = document.createElement('article');
+      el.className = `item kind-${item.kind || 'unknown'}`;
+      transcript.appendChild(el);
+      record = { data: item, el, raw: item.text || '', output: '', open: new Set() };
+      items.set(item.itemId, record);
+      if (item.kind === 'userMessage') state.pinned = true;
+    } else {
+      record.data = { ...record.data, ...item };
+      if (item.text) record.raw = item.text;
+    }
+    schedule(record);
+  }
+
+  // Deltas arrive faster than the screen refreshes; render once per frame.
+  function schedule(record) {
+    if (!dirty.size) requestAnimationFrame(flush);
+    dirty.add(record);
+  }
+  function flush() {
+    const batch = [...dirty];
+    dirty.clear();
+    for (const record of batch) {
+      const focused = record.el.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+      renderItem(record);
+      if (focused) record.el.querySelector(`[data-key="${focused}"]`)?.focus();
+    }
+    showEmpty();
+    follow();
+  }
+
+  function card(cls, html, key, value) {
+    const el = document.createElement('article');
+    el.className = `item ${cls}`;
+    if (key) el.dataset[key] = value;
+    el.innerHTML = html;
+    transcript.appendChild(el);
+    showEmpty();
+    return el;
+  }
+  const find = (key, value) => [...transcript.children].find((el) => el.dataset[key] === value);
+
+  function addNotice(text, isError) {
+    card('notice-item', isError
+      ? `<p class="alert">${icon('warning')}<span>${esc(text)}</span></p>`
+      : `<p class="notice">${esc(text)}</p>`);
+    if (isError) announce(text);
+    follow();
+  }
+
+  /* ---------------- Cards that wait for the user ---------------- */
+  function focusChoice(el) {
+    if (!composer.value && !state.view) el.querySelector('.choice')?.focus({ preventScroll: true });
+  }
+  const choice = (i, attrs, label, primary) => `<button type="button" class="choice ${primary ? 'primary' : ''}" ${attrs}>
+    <kbd aria-hidden="true">${i}</kbd><span>${label}</span></button>`;
+  const statLine = (added, removed) => `<span class="stats" title="${plural(added, 'line')} added, ${plural(removed, 'line')} removed"><span>+${added}</span> <span>−${removed}</span></span>`;
+
+  function addReview(review) {
+    if (find('review', review.reviewId)) return;
+    const id = esc(review.reviewId);
+    const el = card('ask-item', `<div class="card ask" role="group" aria-label="Review ${review.isNew ? 'new file' : 'edit to'} ${esc(review.file)}">
+      <div class="card-head">${icon('edit')}<span class="card-title">${review.isNew ? 'Create' : 'Make this edit to'} <code>${esc(review.file)}</code>?</span>${statLine(review.added, review.removed)}</div>
+      ${review.note ? `<p class="error">${icon('warning')}<span>${esc(review.note)}</span></p>` : ''}
+      <div class="actions"><button type="button" class="btn small" data-action="showDiff" data-id="${id}">Open diff</button></div>
+      <div class="choices">
+        ${choice(1, `data-action="review" data-id="${id}" data-decision="yes"`, 'Yes', true)}
+        ${choice(2, `data-action="review" data-id="${id}" data-decision="always"`, 'Yes, and don’t ask again in this chat')}
+        ${choice(3, `data-action="review" data-id="${id}" data-decision="no"`, 'No')}
+      </div>
+      <input class="field feedback" type="text" data-enter="reject" data-id="${id}" aria-label="Tell Muse what to do instead" placeholder="Tell Muse what to do instead">
+    </div>`, 'review', review.reviewId);
+    el.dataset.summary = `${review.file}|${review.added}|${review.removed}`;
+    announce(`Muse asks to edit ${review.file}`);
+    follow(true);
+    focusChoice(el);
+  }
+
+  function resolveReview(reviewId, outcome) {
+    const el = find('review', reviewId);
+    if (!el) return;
+    const [file, added, removed] = el.dataset.summary.split('|');
+    const label = outcome === 'accepted' ? 'Accepted' : outcome === 'rejected' ? 'Rejected' : 'Cancelled';
+    const hadFocus = el.contains(document.activeElement);
+    el.innerHTML = `<p class="outcome">${icon(outcome === 'accepted' ? 'check' : 'failed')}<span>${label} edit to <code>${esc(file)}</code></span>${statLine(Number(added), Number(removed))}</p>`;
+    delete el.dataset.review;
+    if (hadFocus) composer.focus();
+  }
+
+  function addApproval(approval) {
+    if (find('approval', approval.approvalId)) return;
+    const id = esc(approval.approvalId);
+    const tags = [approval.fromSubagent && 'subagent', approval.protectedWrite && 'protected write', approval.judgeEscalated && 'reviewer escalated']
+      .filter(Boolean).map((t) => `<span class="tag">${t}</span>`).join('');
+    const order = [...approval.choices].sort((a, b) => /den|abort|reject/.test(a.decision) - /den|abort|reject/.test(b.decision));
+    const el = card('ask-item', `<div class="card ask" role="group" aria-label="Permission for ${esc(approval.toolName)}">
+      <div class="card-head">${icon('warning')}<span class="card-title">Allow ${esc(toolName(approval.toolName))}?</span>${tags}</div>
+      ${approval.subject ? `<pre tabindex="0">${esc(approval.subject)}</pre>` : ''}
+      ${approval.reviewerReason ? `<p class="card-sub">${esc(approval.reviewerReason)}</p>` : ''}
+      <div class="choices">${order.map((c, i) => choice(i + 1,
+        `data-action="approval" data-id="${id}" data-choice="${esc(c.choiceId)}" title="${esc(c.rulePreview)}"`,
+        esc(c.label), i === 0)).join('')}</div>
+      <input class="field feedback" type="text" aria-label="Note to Muse (optional)" placeholder="Note to Muse (optional)">
+    </div>`, 'approval', approval.approvalId);
+    announce(`Muse needs permission for ${approval.toolName}`);
+    follow(true);
+    focusChoice(el);
+  }
+
+  function addQuestion(prompt) {
+    if (find('question', prompt.userInputId)) return;
+    card('ask-item', `<form class="card ask" data-question-form="${esc(prompt.userInputId)}">
+      <div class="card-head">${icon('pending')}<span class="card-title">Muse has a question</span></div>
+      ${prompt.questions.map((q, i) => `<fieldset data-qid="${esc(q.id)}" data-mode="${esc(q.mode)}">
+        <legend><strong>${esc(q.header)}</strong> ${esc(q.question)}</legend>
+        <div class="choices">${q.options.map((o) => `<label class="option">
+          <input type="${q.mode === 'multiple' ? 'checkbox' : 'radio'}" name="q${i}" value="${esc(o.label)}">
+          <span><span>${esc(o.label)}</span>${o.description ? `<span class="muted">${esc(o.description)}</span>` : ''}</span></label>`).join('')}</div>
+        <input class="field free" type="text" aria-label="Your own answer" placeholder="Or type your own answer">
+      </fieldset>`).join('')}
+      <div class="actions"><button type="submit" class="btn primary">Answer</button></div>
+    </form>`, 'question', prompt.userInputId);
+    announce('Muse has a question');
+    follow(true);
+  }
+
+  function addPlanCard() {
+    find('plan', '1')?.remove();
+    const el = card('ask-item', `<div class="card ask" role="group" aria-label="Plan ready">
+      <div class="card-head">${icon('checklist')}<span class="card-title">Ready to implement this plan?</span></div>
+      <div class="choices">
+        ${choice(1, 'data-action="plan" data-choice="ask"', 'Yes, ask before each edit', true)}
+        ${choice(2, 'data-action="plan" data-choice="accept"', 'Yes, edit automatically')}
+        ${choice(3, 'data-action="plan" data-choice="keep"', 'Keep planning')}
+      </div>
+    </div>`, 'plan', '1');
+    follow(true);
+    focusChoice(el);
+  }
+
+  const disableCard = (el) => el.querySelectorAll('button,input').forEach((n) => { n.disabled = true; });
+
+  /* ---------------- Full views ---------------- */
+  const VIEW_TITLES = { history: 'Chat history', usage: 'Usage', subagents: 'Subagents', tasks: 'Background tasks', skills: 'Skills' };
+
+  function showView(name) {
+    state.view = name;
+    closeMenus();
+    const view = $('view');
+    view.classList.toggle('hidden', !name);
+    for (const id of ['messages', 'composerWrap']) $(id).classList.toggle('hidden', Boolean(name));
+    $('todos').classList.toggle('hidden', Boolean(name) || !$('todos').childElementCount);
+    if (!name) { follow(); composer.focus(); return; }
+    view.setAttribute('aria-label', VIEW_TITLES[name]);
+    renderView();
+    if (name === 'history') send('loadSessions');
+    if (name === 'usage') send('refreshUsage');
+    if (name === 'tasks') send('refreshTasks');
+    if (name === 'skills') send('refreshSkills');
+    view.focus();
+  }
+
+  function renderView() {
+    if (!state.view) return;
+    const view = $('view');
+    const active = document.activeElement;
+    const keep = view.contains(active) && active.id ? { id: active.id, at: active.selectionStart } : null;
+    view.innerHTML = `<div class="view-head"><button type="button" class="icon-btn quiet" data-action="closeView" aria-label="Back to chat" title="Back to chat (Esc)">${icon('back')}</button>
+      <h2>${VIEW_TITLES[state.view]}</h2></div>${VIEWS[state.view]()}`;
+    if (keep) {
+      const el = $(keep.id);
+      if (el) { el.focus(); if (keep.at != null) el.setSelectionRange(keep.at, keep.at); }
+    }
+  }
+
+  function dayGroup(iso) {
+    const days = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(iso).setHours(0, 0, 0, 0)) / 86400000);
+    if (days <= 0) return 'Today';
+    if (days === 1) return 'Yesterday';
+    return days < 7 ? 'Previous 7 days' : 'Older';
+  }
+
+  function sessionList() {
+    const q = state.sessionQuery.trim().toLowerCase();
+    const list = state.sessions.filter((s) => !q || s.title.toLowerCase().includes(q));
+    if (!list.length) return `<p class="empty-note">${state.sessions.length ? 'No chats match your search.' : 'No chats in this folder yet.'}</p>`;
+    let group = '';
+    return list.map((s) => {
+      const next = dayGroup(s.updatedAt);
+      const head = next === group ? '' : `<h3 class="overline">${next}</h3>`;
+      group = next;
+      return `${head}<div class="session ${s.current ? 'current' : ''}">
+        <button type="button" class="session-open" data-action="resume" data-id="${esc(s.sessionId)}" ${s.current ? 'aria-current="true"' : ''}>
+          <span class="truncate">${esc(s.title)}</span>
+          <span class="meta">${s.current ? 'Current · ' : ''}${plural(s.turnCount || 0, 'turn')}</span></button>
+        <button type="button" class="icon-btn quiet" data-action="rename" data-id="${esc(s.sessionId)}" aria-label="Rename ${esc(s.title)}" title="Rename">${icon('edit')}</button>
+      </div>`;
     }).join('');
-    if (parts[i + 2] !== undefined) {
-      const lang = parts[i + 1] || 'code';
-      const code = parts[i + 2].replace(/\n$/, '');
-      html += `<div class="code-block"><div class="code-head"><span>${esc(lang)}</span><button class="copy-btn" data-action="copyCode">Copy</button></div><pre><code>${esc(code)}</code></pre></div>`;
-    }
   }
-  return html;
-}
 
-function disclosure(label, bodyHtml, open) {
-  return `<div class="disclosure">
-    <button class="disclosure-head" data-action="toggleDisclosure" aria-expanded="${open ? 'true' : 'false'}">
-      <span class="chev">${icon('chevron_right')}</span><span>${label}</span>
-    </button>
-    <div class="disclosure-body ${open ? '' : 'hidden'}">${bodyHtml}</div>
-  </div>`;
-}
-function statusChip(status) {
-  if (!status) return '';
-  const live = /progress|run|active/i.test(String(status));
-  return `<span class="chip ${live ? 'live' : ''}">${esc(status)}</span>`;
-}
-function prettyArgs(args) {
-  try { return JSON.stringify(JSON.parse(args), null, 2); } catch { return args; }
-}
-
-function renderWelcome() {
-  if ($('empty') || transcript.children.length) return;
-  const el = document.createElement('section');
-  el.id = 'empty';
-  el.innerHTML = `
-    <div class="sparkle">${icon('auto_awesome')}</div>
-    <p>Use Plan mode to talk through big changes before a commit. Press
-      <kbd class="kbd">Shift</kbd> <kbd class="kbd">Tab</kbd> to switch modes, or type <kbd class="kbd">/agent</kbd> to dispatch subagents.</p>`;
-  messages.insertBefore(el, transcript);
-}
-function hideEmpty() { const e = $('empty'); if (e) e.remove(); }
-
-function updateSubagentPill() {
-  const pill = $('subagentPill');
-  if (!pill) return;
-  const all = [...subagents.values()];
-  const active = all.filter((s) => /progress|run|active/i.test(String(s.item.controlStatus || s.item.status || '')));
-  if (!all.length) { pill.classList.add('hidden'); return; }
-  pill.classList.remove('hidden');
-  pill.innerHTML = active.length
-    ? `<span class="pulse"></span><span>${active.length} subagent${active.length > 1 ? 's' : ''}</span>`
-    : `<span>${all.length} subagent${all.length > 1 ? 's' : ''}</span>`;
-}
-
-function subagentActions(item) {
-  const id = esc(item.subagentId || '');
-  const st = String(item.controlStatus || item.status || '').toLowerCase();
-  const isRunning = /progress|run|active/.test(st);
-  if (isRunning) {
-    return `<div class="card-actions">
-      <button data-action="sub" data-sub-action="message" data-id="${id}">Message</button>
-      <button data-action="sub" data-sub-action="interrupt" data-id="${id}">Interrupt</button>
-      <button data-action="sub" data-sub-action="stop" data-id="${id}">Stop</button>
-    </div>`;
+  function meter(label, percent, value, note) {
+    const shown = Math.max(0, Math.min(100, Number(percent) || 0));
+    return `<div class="meter">
+      <div class="meter-head"><span>${esc(label)}</span><span class="mono">${percent >= 90 ? icon('warning') : ''}${esc(value)}</span></div>
+      ${percent == null ? '' : `<progress max="100" value="${shown}" aria-label="${esc(label)}">${Math.round(shown)}%</progress>`}
+      ${note ? `<span class="meta">${esc(note)}</span>` : ''}</div>`;
   }
-  return `<div class="card-actions">
-    <button data-action="sub" data-sub-action="readResult" data-id="${id}">View result</button>
-    <button data-action="sub" data-sub-action="followup" data-id="${id}">Follow-up</button>
-    <button data-action="sub" data-sub-action="resume" data-id="${id}">Resume</button>
-    <button data-action="sub" data-sub-action="close" data-id="${id}">Close</button>
-  </div>`;
-}
 
-function createItemEl(item) {
-  hideEmpty();
-  const el = document.createElement('article');
-  el.className = `item kind-${item.kind || 'unknown'}`;
-  el.dataset.itemId = item.itemId;
-  transcript.appendChild(el);
-  const record = { data: item, el, raw: item.text || '' };
-  items.set(item.itemId, record);
-  renderItem(record);
-  scrollToBottom(true);
-  return record;
-}
-
-function renderItem(record) {
-  const item = record.data;
-  const el = record.el;
-  switch (item.kind) {
-    case 'userMessage':
-      el.innerHTML = `<div class="role">YOU</div><div class="user-body">${esc(item.displayText || item.text || '')}</div>`;
-      break;
-    case 'agentMessage':
-      el.innerHTML = `<div class="role-row"><span class="role-badge">M</span><span class="role">MUSE${item.messagePhase === 'commentary' ? ' · WORKING' : ''}</span></div><div class="body">${renderMarkdown(record.raw || item.text || '…')}</div>`;
-      break;
-    case 'reasoning': {
-      const text = (Array.isArray(item.summary) ? item.summary.join('\n') : '') || item.text || record.raw || '';
-      el.innerHTML = disclosure('Thinking', `<div class="body muted">${renderMarkdown(text)}</div>`, false);
-      break;
-    }
-    case 'toolCall': {
-      const patch = item.patchSummary
-        ? `<div class="patch-line">${item.patchSummary.files} file(s) · +${item.patchSummary.added} −${item.patchSummary.removed}</div>` : '';
-      el.innerHTML = `
-        <div class="card">
-          <div class="card-head"><span class="card-title">${esc(item.tool || 'tool')}</span>${statusChip(item.status)}</div>
-          ${item.toolSummary ? `<div class="card-sub mono">${esc(item.toolSummary)}</div>` : ''}
-          ${patch}
-          <div class="card-actions">
-            ${item.filePath ? `<button data-action="openFile" data-path="${esc(item.filePath)}">Open file</button>` : ''}
-            ${item.patchRefId ? `<button data-action="viewPatch" data-item="${esc(item.itemId)}" data-ref="${esc(item.patchRefId)}">View patch</button>` : ''}
-            ${item.outputRefId ? `<button data-action="viewOutput" data-item="${esc(item.itemId)}" data-ref="${esc(item.outputRefId)}">Full output</button>` : ''}
-          </div>
-          ${item.args ? disclosure('Arguments', `<pre>${esc(prettyArgs(item.args))}</pre>`, false) : ''}
-          ${item.visibleOutput || record.outputRaw ? disclosure('Output', `<pre>${esc(item.visibleOutput || record.outputRaw)}</pre>`, item.status === 'inProgress') : ''}
-          ${item.failureReason ? `<div class="error-text">${esc(item.failureReason)}</div>` : ''}
-        </div>`;
-      break;
-    }
-    case 'subagent': {
-      const sub = ensureSubagent(item);
-      const isRunning = /progress|run|active/i.test(String(item.controlStatus || item.status || ''));
-      el.innerHTML = `
-        <div class="card subagent-card">
-          <div class="card-head"><span class="card-title">SUBAGENT${item.role ? ' · ' + esc(item.role) : ''}</span>${statusChip(item.controlStatus || item.status)}</div>
-          ${item.objective ? `<div class="card-sub">${esc(item.objective)}</div>` : ''}
-          ${sub.liveText && isRunning ? `<div class="body muted">${renderMarkdown(sub.liveText.slice(-1200))}</div>` : ''}
-          ${item.result && item.result.summary ? `<div class="body">${renderMarkdown(item.result.summary)}</div>` : ''}
-          ${item.failureReason ? `<div class="error-text">${esc(item.failureReason)}</div>` : ''}
-          ${disclosure(`Steps (${sub.steps.length})`, `<div class="steps">${sub.steps.map(stepHtml).join('')}</div>`, isRunning)}
-          ${subagentActions(item)}
-        </div>`;
-      sub.el = el;
-      updateSubagentPill();
-      if (activeView === 'panel' && activePanel === 'subagents') renderPanel();
-      break;
-    }
-    case 'compaction':
-      el.innerHTML = `<div class="divider">Context compacted${item.tokensBefore ? ` · ${fmtNum(item.tokensBefore)} → ${fmtNum(item.tokensAfter || 0)} tokens` : ''}${item.reason ? ' · ' + esc(item.reason) : ''}</div>`;
-      break;
-    case 'workflow':
-      el.innerHTML = `<div class="card"><div class="card-head"><span class="card-title">WORKFLOW</span>${statusChip(item.status)}</div>
-        ${(item.children || []).map((c) => `<div class="card-sub">${esc(c.label || c.childId || '')} ${statusChip(c.status || '')}</div>`).join('')}
-        ${item.finalSummary ? `<div class="body">${renderMarkdown(item.finalSummary)}</div>` : ''}</div>`;
-      break;
-    case 'userShell':
-      el.innerHTML = `<div class="card"><div class="card-head"><span class="card-title mono">! ${esc(item.commandText || '')}</span>${statusChip(item.status)}</div>
-        ${item.visibleOutput ? `<pre>${esc(item.visibleOutput)}</pre>` : ''}</div>`;
-      break;
-    default: {
-      const text = item.fallbackText || item.text || item.message || item.label || '';
-      if (!text && item.kind !== 'systemNotice') { el.innerHTML = ''; el.classList.add('hidden'); break; }
-      el.classList.remove('hidden');
-      el.innerHTML = `<div class="notice-line"><span class="chip">${esc(item.kind || 'event')}</span> ${esc(text)}</div>`;
-    }
+  function resetNote(row) {
+    if (!row.resetsAtMs) return row.reset || '';
+    const date = new Date(row.resetsAtMs);
+    const today = date.toDateString() === new Date().toDateString();
+    return `Resets ${today ? 'at' : date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) + ' at'} ${date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
   }
-}
 
-function ensureSubagent(item) {
-  const id = item.subagentId || item.itemId;
-  if (!subagents.has(id)) subagents.set(id, { item, steps: [], liveText: '', el: null });
-  const sub = subagents.get(id);
-  sub.item = { ...sub.item, ...item };
-  return sub;
-}
-function stepHtml(step) {
-  const label = step.kind === 'toolCall'
-    ? `${step.tool || 'tool'}${step.toolSummary ? ' · ' + step.toolSummary : ''}`
-    : step.kind === 'agentMessage' ? (step.text || '').slice(0, 200)
-    : step.kind === 'reasoning' ? 'Thinking…'
-    : step.fallbackText || step.kind || '';
-  return `<div class="step"><span class="chip">${esc(step.kind || '')}</span> ${esc(label)} ${statusChip(step.status || '')}</div>`;
-}
-function upsertItem(item) {
-  if (!item || !item.itemId) return;
-  const existing = items.get(item.itemId);
-  if (!existing) { createItemEl(item); return; }
-  existing.data = { ...existing.data, ...item };
-  if (item.text) existing.raw = item.text;
-  if (item.visibleOutput) existing.outputRaw = item.visibleOutput;
-  renderItem(existing);
-}
-function addNotice(text, isError) {
-  hideEmpty();
-  const el = document.createElement('div');
-  el.className = 'notice-line' + (isError ? ' error-text' : '');
-  el.textContent = text;
-  transcript.appendChild(el);
-  scrollToBottom();
-}
-
-function addApproval(approval) {
-  hideEmpty();
-  const el = document.createElement('article');
-  el.className = 'item approval-item';
-  el.dataset.approvalId = approval.approvalId;
-  el.innerHTML = `
-    <div class="card approval-card">
-      <div class="card-head"><span class="card-title">APPROVAL · ${esc(approval.toolName)}</span>
-      ${approval.fromSubagent ? '<span class="chip">subagent</span>' : ''}
-      ${approval.protectedWrite ? '<span class="chip">protected write</span>' : ''}
-      ${approval.judgeEscalated ? '<span class="chip">reviewer escalated</span>' : ''}</div>
-      ${approval.subject ? `<div class="card-sub mono">${esc(approval.subject)}</div>` : ''}
-      ${approval.reviewerReason ? `<div class="card-sub">${esc(approval.reviewerReason)}</div>` : ''}
-      ${approval.rawArgs ? disclosure('Raw arguments', `<pre>${esc(prettyArgs(approval.rawArgs))}</pre>`, false) : ''}
-      <input class="feedback" type="text" placeholder="Optional feedback to Muse">
-      <div class="card-actions approval-actions">
-        ${approval.choices.map((c) => `<button data-action="approval" data-id="${esc(approval.approvalId)}" data-choice="${esc(c.choiceId)}" class="${c.decision === 'approved' || c.decision === 'allow' ? 'primary-btn' : ''}" title="${esc(c.rulePreview || c.scope || '')}">${esc(c.label)}</button>`).join('')}
-      </div>
-    </div>`;
-  transcript.appendChild(el);
-  scrollToBottom(true);
-}
-function addQuestion(prompt) {
-  hideEmpty();
-  if (transcript.querySelector(`[data-question-id="${CSS.escape(prompt.userInputId)}"]`)) return;
-  const el = document.createElement('article');
-  el.className = 'item question-item';
-  el.dataset.questionId = prompt.userInputId;
-  el.innerHTML = `<div class="card question-card">
-    <div class="card-head"><span class="card-title">MUSE ASKS</span></div>
-    ${prompt.questions.map((q, qi) => `
-      <div class="question" data-qid="${esc(q.id)}" data-mode="${esc(q.mode)}">
-        <div class="question-text"><strong>${esc(q.header)}</strong> ${esc(q.question)}</div>
-        <div class="options">
-          ${q.options.map((o) => `<button data-action="option" data-q="${qi}" data-label="${esc(o.label)}" title="${esc(o.description || '')}">${esc(o.label)}</button>`).join('')}
-        </div>
-        <input class="free-text" type="text" placeholder="Or type your own answer">
-      </div>`).join('')}
-    <div class="card-actions"><button data-action="answer" data-id="${esc(prompt.userInputId)}" class="primary-btn">Answer</button></div>
-  </div>`;
-  transcript.appendChild(el);
-  scrollToBottom(true);
-}
-
-function showView(name) {
-  activeView = name;
-  $('messages').classList.toggle('hidden', name !== 'chat');
-  $('viewSessions').classList.toggle('hidden', name !== 'sessions');
-  $('viewAccount').classList.toggle('hidden', name !== 'account');
-  $('panelView').classList.toggle('hidden', name !== 'panel');
-  $('composerWrap').classList.toggle('hidden', name !== 'chat');
-  $('todos').classList.toggle('hidden', name !== 'chat' || !$('todos').dataset.hasItems);
-  if (name === 'sessions') { renderSessions(); vscode.postMessage({ type: 'loadSessions' }); vscode.postMessage({ type: 'refreshUsage' }); }
-  if (name === 'account') { renderAccount(); vscode.postMessage({ type: 'refreshUsage' }); }
-  if (name === 'panel') renderPanel();
-  if (name === 'chat') scrollToBottom();
-}
-function showPanel(name) {
-  activePanel = name;
-  showView('panel');
-  if (name === 'tasks') vscode.postMessage({ type: 'refreshTasks' });
-  if (name === 'skills') vscode.postMessage({ type: 'refreshSkills' });
-}
-
-function usageMetersHtml() {
-  if (!usageRowsState.length) return '';
-  return usageRowsState.map((r) => `
-    <div class="meter">
-      <div class="meter-head"><span>${esc(usageTitle(r))}</span>
-        <span class="pct">${Math.round(r.usedPercent)}%</span></div>
-      <div class="bar" role="progressbar" aria-valuenow="${Math.round(r.usedPercent)}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(usageTitle(r))} usage">
-        <div class="bar-fill ${r.usedPercent >= 90 ? 'bar-danger' : ''}" style="width:${r.barPercent}%"></div></div>
-      ${resetLabel(r) ? `<span class="meter-reset">${esc(resetLabel(r))}</span>` : ''}
-    </div>`).join('');
-}
-function contextMeterHtml() {
-  if (!contextRowState) return '';
-  const r = contextRowState;
-  return `<div class="meter">
-    <div class="meter-head"><span>Context${r.pressure && r.pressure !== 'normal' ? ' · ' + esc(r.pressure) : ''}</span>
-      <span class="pct">${esc(r.label)}</span></div>
-    ${r.percent != null ? `<div class="bar" role="progressbar" aria-valuenow="${Math.round(r.barPercent)}" aria-valuemin="0" aria-valuemax="100" aria-label="Context usage">
-      <div class="bar-fill ${r.pressure === 'blocked' || r.barPercent >= 90 ? 'bar-danger' : ''}" style="width:${r.barPercent}%"></div></div>` : ''}
-    ${tokenLineState ? `<span class="meter-reset">${esc(tokenLineState)}</span>` : ''}
-  </div>`;
-}
-function updateInlineContext() {
-  const pill = $('ctxPill');
-  if (!pill) return;
-  if (!contextRowState) { pill.classList.add('hidden'); return; }
-  pill.classList.remove('hidden');
-  pill.textContent = contextRowState.percent != null
-    ? `${Math.round(contextRowState.percent)}% ctx`
-    : `${fmtNum(contextRowState.usedTokens)} tok`;
-  pill.title = contextRowState.label + (tokenLineState ? `\n${tokenLineState}` : '');
-}
-
-/* ---------------- Sessions & Usage (Live host data only, zero fake rows) ---------------- */
-function renderSessions() {
-  const active = historySessions.filter((s) => s.current || /run|active|progress/i.test(s.status || '')).length;
-  const q = sessionSearch.trim().toLowerCase();
-  const list = historySessions.filter((s) => !q || (s.title || '').toLowerCase().includes(q));
-  const hasUsage = Boolean(accountTier || usageRowsState.length || contextRowState || tokenLineState);
-
-  $('viewSessions').innerHTML = `
-    ${hasUsage ? `
-    <section class="section" aria-label="Usage">
-      <div class="collapse-head" role="button" tabindex="0" aria-expanded="${usageCollapsed ? 'false' : 'true'}" data-action="toggleUsageSection">
-        <span class="left">${icon('expand_more')}<span class="overline">Usage</span></span>
-        <button class="view-details" data-action="openAccount">Details</button>
-      </div>
-      ${usageCollapsed ? '' : `
-        ${accountTier ? `<div class="kv"><span class="k">Plan</span><span class="v mono">${esc(accountTier)}</span></div>` : ''}
-        ${usageMetersHtml()}
-        ${contextMeterHtml()}
-        ${!contextRowState && tokenLineState ? `<div class="meter-reset">${esc(tokenLineState)}</div>` : ''}`}
-    </section>` : ''}
-    <section class="section" aria-label="Session manager">
-      <div class="collapse-head"><span class="left">${icon('expand_more')}<span class="overline">Sessions</span></span>
-        <button class="icon-btn" data-action="openChat" aria-label="Back to chat">${icon('close')}</button>
-      </div>
-      <button class="primary-pill" data-action="newSession">${icon('add')}<span>New chat</span></button>
-      <div class="filter-row">
-        <div class="group">
-          <span class="active-count">${icon('bolt')}Active · ${active}</span>
-        </div>
-        <div class="group">
-          <button data-action="toggleSessionSearch" aria-label="Search sessions">${icon('search')}<span>Search</span></button>
-        </div>
-      </div>
-      ${sessionSearchOpen ? `<div class="search-box">${icon('search')}
-        <input id="sessionSearch" type="text" placeholder="Search sessions..." aria-label="Search sessions" value="${esc(sessionSearch)}"></div>` : ''}
-      <div class="session-list">
-        ${list.length ? list.map((s) => `
-          <button class="session-row ${s.current ? 'current' : ''}" data-action="resume" data-id="${esc(s.sessionId)}">
-            <span class="t">${esc(s.title)}</span>
-            <span class="meta">${s.current ? '<span class="chip">current</span>' : ''}
-            <span class="when">${esc(relativeTime(s.updatedAt))}</span></span>
-          </button>`).join('')
-          : `<div class="empty-note">${historySessions.length ? 'No sessions match your search.' : 'No sessions yet.'}</div>`}
-      </div>
-      <div class="card-actions">
-        <button data-action="fork">Fork current</button>
-        <button data-action="compact">Compact context</button>
-        <button data-action="checkSetup">Check setup</button>
-      </div>
-    </section>`;
-  const search = $('sessionSearch');
-  if (search) {
-    search.focus();
-    search.setSelectionRange(search.value.length, search.value.length);
-    search.addEventListener('input', () => { sessionSearch = search.value; renderSessions(); });
-  }
-}
-
-/* ---------------- Usage Details (Only real host fields) ---------------- */
-function renderAccount() {
-  const hasUsage = usageRowsState.length > 0 || Boolean(contextRowState) || Boolean(tokenLineState);
-  $('viewAccount').innerHTML = `
-    <div class="view-head">
-      <div class="brand"><span class="mark">M</span><span class="brand-text">Usage</span></div>
-      <button class="icon-btn" data-action="closeAccount" aria-label="Close Usage">${icon('close')}</button>
-    </div>
-    ${accountTier ? `
-    <section class="section" aria-label="Plan">
-      <h2 class="overline">Plan</h2>
-      <div class="card">
-        <div class="kv"><span class="k">Tier</span><span class="v mono">${esc(accountTier)}</span></div>
-      </div>
-    </section>` : ''}
-    <section class="section" aria-label="Quota usage">
-      <h2 class="overline">Limits &amp; Context</h2>
-      ${hasUsage ? `${usageMetersHtml()}${contextMeterHtml()}${!contextRowState && tokenLineState ? `<div class="meter-reset">${esc(tokenLineState)}</div>` : ''}` : '<div class="empty-note">Usage limits appear here once reported by the Muse host.</div>'}
-      <button class="link-btn" data-action="manageUsage">Manage usage on muse.meta.com</button>
-    </section>`;
-}
-
-/* ---------------- Panels: Subagents (with Launcher) / Tasks / Skills ---------------- */
-function renderPanel() {
-  const view = $('panelView');
-  const head = (title) => `<div class="panel-title"><h2>${title}</h2>
-    <button class="icon-btn" data-action="openChat" aria-label="Back to chat">${icon('close')}</button></div>`;
-  if (activePanel === 'subagents') {
-    const list = [...subagents.values()];
-    const presets = ['explore', 'implement', 'review', 'test'];
-    view.innerHTML = head('Subagents') + `
-      <div class="subagent-launcher">
-        <span class="overline">Dispatch Subagent</span>
-        <div class="preset-row">
-          ${presets.map((p) => `<button class="preset-btn ${launcherRole === p ? 'selected' : ''}" data-action="pickSubRole" data-role="${p}">${p[0].toUpperCase() + p.slice(1)}</button>`).join('')}
-        </div>
-        <input id="subagentTaskInput" class="feedback" type="text" placeholder="Task for ${esc(launcherRole)} subagent...">
-        <div class="card-actions">
-          <button class="primary-btn" data-action="launchSubagent">Launch subagent</button>
-        </div>
-      </div>` + (list.length ? list.map((s) => `
-      <div class="card subagent-card">
-        <div class="card-head"><span class="card-title">${esc(s.item.role || 'subagent')}</span>${statusChip(s.item.controlStatus || s.item.status)}</div>
-        ${s.item.objective ? `<div class="card-sub">${esc(s.item.objective)}</div>` : ''}
-        ${s.item.result && s.item.result.summary ? `<div class="body">${renderMarkdown(s.item.result.summary)}</div>` : ''}
-        ${disclosure(`Steps (${s.steps.length})`, `<div class="steps">${s.steps.map(stepHtml).join('')}</div>`, false)}
-        ${subagentActions(s.item)}
-      </div>`).join('') : '<div class="empty-note">No subagents yet. Launch one above or type /agent &lt;role&gt; &lt;task&gt; in chat.</div>');
-  } else if (activePanel === 'tasks') {
-    view.innerHTML = head('Tasks') +
-      `<div class="card-actions"><button data-action="refreshTasks">Refresh</button></div>` + (tasks.length
-      ? tasks.map((t) => `<div class="row"><span class="mono">${esc(t.tool || t.kind || 'task')}</span>
-          <span class="muted">${esc(t.command || t.executionMode || '')}</span>${statusChip(t.status)}
-          <button data-action="taskStop" data-id="${esc(t.taskId)}">Stop</button></div>`).join('')
-      : '<div class="empty-note">No live background tasks.</div>');
-  } else if (activePanel === 'skills') {
-    view.innerHTML = head('Skills') +
-      `<div class="card-actions"><button data-action="refreshSkills">Refresh</button></div>` + (skills.length
-      ? skills.map((s) => `<button class="row skill-row" data-action="skill" data-selector="${esc(s.selector)}">
-          <span class="mono">/${esc(s.selector)}</span><span>${esc(s.displayName)}</span>
-          <span class="muted">${esc(s.description || '')}</span>${s.source ? `<span class="chip">${esc(s.source)}</span>` : ''}</button>`).join('')
-      : '<div class="empty-note">No skills reported by the host.</div>');
-  }
-}
-
-/* ---------------- Dynamic Model & Effort Panel (Zero hardcoding) ---------------- */
-function activeModel() {
-  return models.find((m) => m.modelId === selectedModel)
-    || models.find((m) => m.isActive) || models.find((m) => m.isDefault) || models[0] || null;
-}
-function effortOptions() {
-  const active = activeModel();
-  if (!active || !Array.isArray(active.variants) || !active.variants.length) return [];
-  return active.variants;
-}
-function renderModelPanel() {
-  const panel = $('modelPanel');
-  const q = modelFilter.trim().toLowerCase();
-  const list = models.filter((m) => !q
-    || (m.modelId || '').toLowerCase().includes(q)
-    || (m.displayLabel || '').toLowerCase().includes(q));
-  const efforts = effortOptions();
-  panel.innerHTML = `
-    <div class="model-panel-head">
-      <h2>Select Model</h2>
-      <span class="mono muted">Esc to close</span>
-    </div>
-    <div class="search-box">${icon('search')}
-      <input id="modelSearch" type="text" placeholder="Filter models..." aria-label="Filter models" value="${esc(modelFilter)}">
-    </div>
-    <div class="model-list" role="radiogroup" aria-label="Available models">
-      ${list.length ? list.map((m) => {
-        const selected = m.modelId === selectedModel;
-        return `<button type="button" role="radio" aria-checked="${selected}" class="model-option ${selected ? 'selected' : ''}" data-action="pickModel" data-id="${esc(m.modelId)}">
-          <span class="texts">
-            <span class="name-row"><span class="name">${esc(m.displayLabel || m.modelId)}</span>
-            ${m.contextLimit ? `<span class="ctx-badge">${esc(fmtNum(m.contextLimit))}</span>` : ''}</span>
-            ${m.description ? `<span class="desc">${esc(m.description)}</span>` : ''}
-          </span>
-          ${selected ? `<span class="check">${icon('check')}</span>` : ''}
-        </button>`;
-      }).join('') : `<div class="empty-note">${models.length ? 'No models match your filter.' : 'Waiting for models from Muse CLI…'}</div>`}
-    </div>
-    ${efforts.length ? `
-    <div class="panel-divider"></div>
-    <div class="effort-block">
-      <div class="effort-head"><span class="title-sm">Reasoning Effort</span>
-        <span class="val">${esc(effortLong(selectedEffort))}</span></div>
-      <div class="segmented" role="radiogroup" aria-label="Reasoning effort">
-        ${efforts.map((v) => `<button role="radio" aria-checked="${v === selectedEffort}"
-          aria-selected="${v === selectedEffort}" data-action="pickEffort" data-id="${esc(v)}">${esc(effortShort(v))}</button>`).join('')}
-      </div>
-    </div>` : ''}`;
-  const search = $('modelSearch');
-  if (search) search.addEventListener('input', () => {
-    modelFilter = search.value;
-    const pos = search.selectionStart;
-    renderModelPanel();
-    const next = $('modelSearch');
-    if (next) { next.focus(); next.setSelectionRange(pos, pos); }
-  });
-}
-function toggleModelPanel(force) {
-  const panel = $('modelPanel');
-  const open = force !== undefined ? force : panel.classList.contains('hidden');
-  closePopovers();
-  panel.classList.toggle('hidden', !open);
-  $('modelPill').classList.toggle('open', open);
-  if (open) renderModelPanel();
-}
-function updateModelPill() {
-  const active = activeModel();
-  $('pillModelName').textContent = active ? (active.displayLabel || active.modelId) : 'Model';
-  const effEl = $('pillEffortName');
-  const effLabel = effortShort(selectedEffort);
-  effEl.textContent = effLabel;
-  effEl.classList.toggle('hidden', !effLabel);
-}
-function renderModels() {
-  const active = models.find((m) => m.isActive) || models.find((m) => m.isDefault) || models[0];
-  if (active && (!selectedModel || !models.some((m) => m.modelId === selectedModel) || active.isActive)) {
-    selectedModel = active.modelId;
-  }
-  const efforts = effortOptions();
-  if (!efforts.length) {
-    selectedEffort = '';
-  } else if (!efforts.includes(selectedEffort)) {
-    selectedEffort = (active && active.defaultReasoningEffort && efforts.includes(active.defaultReasoningEffort))
-      ? active.defaultReasoningEffort : efforts[0];
-  }
-  updateModelPill();
-  if (!$('modelPanel').classList.contains('hidden')) renderModelPanel();
-}
-
-/* ---------------- Popovers ---------------- */
-const MODES = [
-  { name: 'Manual', icon: 'pan_tool', desc: 'Asks before edits and most commands', approval: 'onRequest' },
-  { name: 'Accept edits', icon: 'code', desc: 'Edits project files without asking', approval: 'promptUnmatched' },
-  { name: 'Plan', icon: 'checklist', desc: 'Explores and presents a plan before editing', approval: 'onRequest' },
-  { name: 'Auto', icon: 'bolt', desc: 'Runs lower-risk actions without asking', approval: 'allowAll' },
-];
-function closePopovers() {
-  ['popoverAdd', 'popoverCommands', 'popoverMode'].forEach((id) => $(id).classList.add('hidden'));
-}
-function togglePopover(id) {
-  const el = $(id);
-  const wasHidden = el.classList.contains('hidden');
-  closePopovers();
-  $('modelPanel').classList.add('hidden');
-  $('modelPill').classList.remove('open');
-  if (wasHidden) {
-    if (id === 'popoverCommands') renderCommandMenu();
-    if (id === 'popoverMode') renderModeMenu();
-    el.classList.remove('hidden');
-  }
-}
-function renderAddMenu() {
-  $('popoverAdd').innerHTML = `
-    <button class="menu-item" data-action="attachFile">${icon('upload_file')}<span>Attach file</span></button>
-    <button class="menu-item" data-action="mentionFile">${icon('description')}<span>Mention file</span></button>
-    <button class="menu-item" data-action="attachImage">${icon('image')}<span>Attach image</span></button>
-    <button class="menu-item" data-action="browseWeb">${icon('language')}<span>Browse the web</span></button>`;
-}
-function effortDots() {
-  const efforts = effortOptions();
-  if (!efforts.length) return '';
-  const idx = Math.max(0, efforts.indexOf(selectedEffort));
-  return `<span class="effort-dots">${efforts.map((_, i) => `<span class="dot ${i <= idx ? 'on' : ''}"></span>`).join('')}</span>`;
-}
-function renderCommandMenu() {
-  const q = commandFilter.trim().toLowerCase();
-  const item = (action, label, trail) => (!q || label.toLowerCase().includes(q))
-    ? `<button class="menu-item" data-action="${action}"><span class="grow">${label}</span>${trail || ''}</button>` : '';
-  const section = (label, html) => html ? `<div class="menu-section">${label}</div>${html}` : '';
-  const context = [
-    item('attachFile', 'Attach file'),
-    item('mentionFile', 'Mention file from this project'),
-    item('newSession', 'New chat'),
-    item('compact', 'Compact context'),
-    item('fork', 'Fork session'),
-  ].join('');
-  const model = [
-    item('openModelPanel', 'Switch model', `<span class="trail">${esc(selectedModel || '')}</span>`),
-    effortOptions().length ? item('openModelPanel', `Effort (${effortLong(selectedEffort)})`, effortDots()) : '',
-  ].join('');
-  const panels = [
-    item('openSubagents', `Subagents${subagents.size ? ` (${subagents.size})` : ''}`),
-    item('openTasks', 'Tasks'),
-    item('openSkills', 'Skills'),
-    item('openAccount', 'Usage'),
-    item('checkSetup', 'Check setup'),
-  ].join('');
-  $('popoverCommands').innerHTML = `
-    <div class="search-box">${icon('search')}
-      <input id="commandSearch" type="text" placeholder="Filter commands..." aria-label="Filter commands" value="${esc(commandFilter)}">
-    </div>
-    ${section('Context', context)}
-    ${context && model ? '<div class="menu-divider"></div>' : ''}
-    ${section('Model', model)}
-    ${model && panels ? '<div class="menu-divider"></div>' : ''}
-    ${section('Panels', panels)}
-    ${!context && !model && !panels ? '<div class="empty-note">No commands match.</div>' : ''}`;
-  const search = $('commandSearch');
-  if (search) search.addEventListener('input', () => {
-    commandFilter = search.value;
-    const pos = search.selectionStart;
-    renderCommandMenu();
-    const next = $('commandSearch');
-    if (next) { next.focus(); next.setSelectionRange(pos, pos); }
-  });
-}
-function renderModeMenu() {
-  $('popoverMode').innerHTML = `
-    <div class="popover-head"><span>Mode</span><span class="hint">Shift + Tab</span></div>
-    ${MODES.map((m) => `
-      <button class="menu-item mode-option ${m.name === selectedMode ? 'selected' : ''}"
-        data-action="pickMode" data-id="${esc(m.name)}" role="radio" aria-checked="${m.name === selectedMode}">
-        ${icon(m.icon)}
-        <span class="texts"><span class="name">${esc(m.name)}</span><span class="desc">${esc(m.desc)}</span></span>
-        ${m.name === selectedMode ? `<span class="check">${icon('check')}</span>` : ''}
-      </button>`).join('')}`;
-}
-function setMode(name, notifyHost = true) {
-  const mode = MODES.find((m) => m.name === name) || MODES[0];
-  selectedMode = mode.name;
-  $('modeLabel').textContent = mode.name;
-  $('modeIcon').innerHTML = icon(mode.icon);
-  if (notifyHost && selectedApproval !== mode.approval) {
-    selectedApproval = mode.approval;
-    vscode.postMessage({ type: 'setApprovalMode', mode: mode.approval });
-  } else {
-    selectedApproval = mode.approval;
-  }
-  if (!$('popoverMode').classList.contains('hidden')) renderModeMenu();
-}
-function cycleMode() {
-  const idx = MODES.findIndex((m) => m.name === selectedMode);
-  setMode(MODES[(idx + 1) % MODES.length].name);
-  addNotice(`Mode: ${selectedMode}`);
-}
-
-function setRunning(next) {
-  running = next;
-  $('sendBtn').title = next ? 'Steer the running turn' : 'Send prompt';
-  $('sendBtn').setAttribute('aria-label', next ? 'Steer' : 'Send prompt');
-  $('stopBtn').classList.toggle('hidden', !next);
-  $('statusText').textContent = next ? 'Working…' : '';
-}
-function send(text) {
-  let value = (text !== undefined ? text : composer.value).trim();
-  if (!value) return;
-  composer.value = '';
-  autoGrow();
-  closePopovers();
-  showView('chat');
-  if (selectedMode === 'Plan' && !value.startsWith('/')) {
-    value = `[Plan mode] Explore and present a plan before editing; do not edit files until I approve the plan.\n\n${value}`;
-  }
-  vscode.postMessage({ type: 'send', text: value, ...(selectedEffort ? { effort: selectedEffort } : {}) });
-}
-function autoGrow() {
-  composer.style.height = 'auto';
-  composer.style.height = `${Math.min(160, composer.scrollHeight)}px`;
-}
-
-$('sendBtn').addEventListener('click', () => send());
-$('stopBtn').addEventListener('click', () => vscode.postMessage({ type: 'stop' }));
-$('newSessionBtn').addEventListener('click', () => vscode.postMessage({ type: 'newSession' }));
-if ($('openTabBtn')) $('openTabBtn').addEventListener('click', () => vscode.postMessage({ type: 'openInTab' }));
-$('subagentPill').addEventListener('click', () => showPanel('subagents'));
-$('sessionsBtn').addEventListener('click', () => showView(activeView === 'sessions' ? 'chat' : 'sessions'));
-$('terminalBtn').addEventListener('click', () => vscode.postMessage({ type: 'openTerminal' }));
-$('settingsBtn').addEventListener('click', () => vscode.postMessage({ type: 'openSettings' }));
-$('addBtn').addEventListener('click', (e) => { e.stopPropagation(); renderAddMenu(); togglePopover('popoverAdd'); });
-$('commandsBtn').addEventListener('click', (e) => { e.stopPropagation(); togglePopover('popoverCommands'); });
-$('modeBtn').addEventListener('click', (e) => { e.stopPropagation(); togglePopover('popoverMode'); });
-$('modelPill').addEventListener('click', (e) => { e.stopPropagation(); toggleModelPanel(); });
-$('contextToggle').addEventListener('click', () => vscode.postMessage({ type: 'toggleContext' }));
-document.addEventListener('click', (event) => {
-  if (!event.target.closest('.popover') && !event.target.closest('#modelPanel')) {
-    closePopovers();
-    $('modelPanel').classList.add('hidden');
-    $('modelPill').classList.remove('open');
-  }
-});
-document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape') {
-    closePopovers();
-    $('modelPanel').classList.add('hidden');
-    $('modelPill').classList.remove('open');
-  }
-  if (event.key === 'Tab' && event.shiftKey && document.activeElement === composer) {
-    event.preventDefault();
-    cycleMode();
-  }
-});
-composer.addEventListener('input', autoGrow);
-composer.addEventListener('keydown', (event) => {
-  if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); send(); }
-  if (event.key === '@' && (composer.value === '' || /\s$/.test(composer.value))) {
-    event.preventDefault();
-    vscode.postMessage({ type: 'mentionFile' });
-  }
-  if (event.key === '/' && composer.value === '') {
-    event.preventDefault();
-    togglePopover('popoverCommands');
-    const search = $('commandSearch');
-    if (search) search.focus();
-  }
-});
-composer.addEventListener('paste', (event) => {
-  for (const item of event.clipboardData.items || []) {
-    if (item.type.startsWith('image/')) {
-      const file = item.getAsFile();
-      const reader = new FileReader();
-      reader.onload = () => {
-        const base64 = String(reader.result).split(',')[1] || '';
-        vscode.postMessage({ type: 'pasteImage', mediaType: item.type, base64Data: base64 });
-      };
-      reader.readAsDataURL(file);
-    }
-  }
-});
-
-document.addEventListener('click', (event) => {
-  const target = event.target.closest('[data-action]');
-  if (!target) return;
-  const action = target.dataset.action;
-  const simple = {
-    openFile: () => vscode.postMessage({ type: 'openFile', filePath: target.dataset.path }),
-    viewPatch: () => vscode.postMessage({ type: 'viewPatch', itemId: target.dataset.item, refId: target.dataset.ref }),
-    viewOutput: () => vscode.postMessage({ type: 'viewOutput', itemId: target.dataset.item, refId: target.dataset.ref }),
-    sub: () => vscode.postMessage({ type: 'subagentControl', action: target.dataset.subAction, subagentId: target.dataset.id }),
-    taskStop: () => vscode.postMessage({ type: 'taskStop', taskId: target.dataset.id }),
-    installCli: () => vscode.postMessage({ type: 'installCli' }),
-    login: () => vscode.postMessage({ type: 'login' }),
-    refreshTasks: () => vscode.postMessage({ type: 'refreshTasks' }),
-    refreshSkills: () => vscode.postMessage({ type: 'refreshSkills' }),
-    attachFile: () => { closePopovers(); vscode.postMessage({ type: 'attachFile' }); },
-    mentionFile: () => { closePopovers(); vscode.postMessage({ type: 'mentionFile' }); },
-    attachImage: () => { closePopovers(); vscode.postMessage({ type: 'attachImage' }); },
-    browseWeb: () => { closePopovers(); composer.value = 'Browse the web for: '; composer.focus(); },
-    newSession: () => { closePopovers(); vscode.postMessage({ type: 'newSession' }); },
-    compact: () => { closePopovers(); showView('chat'); vscode.postMessage({ type: 'compact' }); },
-    fork: () => { closePopovers(); showView('chat'); vscode.postMessage({ type: 'fork' }); },
-    checkSetup: () => { closePopovers(); vscode.postMessage({ type: 'checkSetup' }); },
-    openModelPanel: () => toggleModelPanel(true),
-    openSubagents: () => { closePopovers(); showPanel('subagents'); },
-    openTasks: () => { closePopovers(); showPanel('tasks'); },
-    openSkills: () => { closePopovers(); showPanel('skills'); },
-    openAccount: () => { accountReturnTo = activeView === 'sessions' ? 'sessions' : 'chat'; closePopovers(); showView('account'); },
-    closeAccount: () => showView(accountReturnTo),
-    openChat: () => showView('chat'),
-    manageUsage: () => vscode.postMessage({ type: 'openExternal' }),
-    toggleSessionSearch: () => { sessionSearchOpen = !sessionSearchOpen; renderSessions(); },
-    toggleUsageSection: (e) => {
-      if (e.target.closest('[data-action="openAccount"]')) return;
-      usageCollapsed = !usageCollapsed;
-      renderSessions();
+  const VIEWS = {
+    history: () => `<div class="search">${icon('search')}<input id="sessionSearch" class="field" type="search" aria-label="Search chats" placeholder="Search chats" value="${esc(state.sessionQuery)}"></div>
+      <div id="sessionList">${sessionList()}</div>
+      <div class="actions"><button type="button" class="btn" data-action="fork">Fork current chat</button></div>`,
+    usage: () => {
+      const rows = state.usage.map((r) => meter(r.id === 'weekly' ? 'Weekly limit' : `${Math.round((r.windowMins || 300) / 60)}-hour limit`,
+        r.usedPercent, `${Math.round(r.usedPercent)}%`, resetNote(r))).join('');
+      const ctx = state.context ? meter('Context window', state.context.percent, state.context.label, state.tokens) : '';
+      return `${state.tier ? `<p class="kv"><span>Plan</span><span class="mono">${esc(state.tier)}</span></p>` : ''}
+        ${rows + ctx || '<p class="empty-note">Usage appears once Muse reports it.</p>'}
+        ${!ctx && state.tokens ? `<p class="meta">${esc(state.tokens)}</p>` : ''}
+        <div class="actions"><button type="button" class="btn" data-action="compact">Compact context</button>
+          <button type="button" class="btn" data-action="openUrl" data-url="https://muse.meta.com">Manage usage</button></div>`;
     },
-    pickModel: () => {
-      selectedModel = target.dataset.id;
+    subagents: () => `<form class="card" id="launcher">
+        <div class="segmented" role="radiogroup" aria-label="Subagent role">${['explore', 'implement', 'review', 'test'].map((r) => `<button type="button" role="radio" aria-checked="${state.role === r}" data-action="role" data-role="${r}">${r[0].toUpperCase()}${r.slice(1)}</button>`).join('')}</div>
+        <input id="subagentTask" class="field" type="text" aria-label="Task for the subagent" placeholder="Task for the ${state.role} subagent">
+        <div class="actions"><button type="submit" class="btn primary">Start subagent</button></div></form>
+      ${[...subagents.values()].map((sub) => subagentCard({ open: new Set() }, sub)).join('') || '<p class="empty-note">No subagents in this chat.</p>'}`,
+    tasks: () => `<div class="actions"><button type="button" class="btn" data-action="refreshTasks">Refresh</button></div>
+      ${state.tasks.map((t) => `<div class="row">${statusMark(t.status)}<span class="grow truncate mono">${esc(t.command || t.tool || t.kind)}</span>
+        <button type="button" class="btn small" data-action="taskStop" data-id="${esc(t.taskId)}">Stop</button></div>`).join('') || '<p class="empty-note">No background tasks.</p>'}`,
+    skills: () => state.skills.map((s) => `<button type="button" class="skill" data-action="skill" data-selector="${esc(s.selector)}">
+        <span class="mono">/${esc(s.selector)}</span><span class="muted">${esc(s.description || s.displayName || '')}</span></button>`).join('')
+      || '<p class="empty-note">Muse reported no skills.</p>',
+  };
+
+  /* ---------------- Menus ---------------- */
+  const MENUS = { moreMenu: 'moreBtn', addMenu: 'addBtn', modeMenu: 'modeBtn', modelMenu: 'modelBtn' };
+  const openMenu = () => Object.keys(MENUS).find((id) => !$(id).classList.contains('hidden'));
+
+  function closeMenus(refocus) {
+    const open = openMenu();
+    for (const [menu, button] of Object.entries(MENUS)) {
+      $(menu).classList.add('hidden');
+      $(button).setAttribute('aria-expanded', 'false');
+    }
+    if (refocus && open) $(MENUS[open]).focus();
+    closeSuggest();
+  }
+
+  const menuItem = (action, label, extra) => `<button type="button" class="menu-item" role="menuitem" data-action="${action}" ${extra || ''}><span class="grow">${label}</span></button>`;
+
+  const RENDER_MENU = {
+    moreMenu: () => [
+      isTab ? '' : menuItem('openInTab', 'Open new chat in editor tab'),
+      menuItem('view', 'Usage', 'data-view="usage"'),
+      menuItem('view', 'Subagents', 'data-view="subagents"'),
+      menuItem('view', 'Background tasks', 'data-view="tasks"'),
+      menuItem('view', 'Skills', 'data-view="skills"'),
+      '<div class="menu-divider" role="separator"></div>',
+      menuItem('openTerminal', 'Open Muse in terminal'),
+      menuItem('checkSetup', 'Check setup'),
+      menuItem('openSettings', 'Settings'),
+    ].join(''),
+    addMenu: () => [menuItem('attachFile', 'Attach file'), menuItem('attachImage', 'Attach image'), menuItem('mention', 'Mention a project file')].join(''),
+    modeMenu: () => `<p class="menu-title"><span>Mode</span><kbd>Shift+Tab</kbd></p>
+      ${MODES.map((m) => `<button type="button" class="menu-item two" role="menuitemradio" aria-checked="${m.id === state.mode}"
+        data-action="mode" data-mode="${m.id}" ${state.restricted && m.id !== 'plan' ? 'disabled' : ''}>
+        ${icon(m.icon)}<span class="grow"><span class="name">${m.name}</span><span class="desc">${m.id === 'ask' && !state.reviewOn ? 'Turns on edit review first.' : m.desc}</span></span>
+        <span class="tick">${m.id === state.mode ? icon('check') : ''}</span></button>`).join('')}
+      <p class="menu-note">Changes made by shell commands are not shown as diffs or restored by rewind.</p>`,
+    modelMenu: () => {
       const efforts = effortOptions();
-      if (!efforts.includes(selectedEffort)) selectedEffort = efforts[0] || '';
-      updateModelPill();
-      renderModelPanel();
-      vscode.postMessage({ type: 'setModel', modelId: selectedModel });
-    },
-    pickEffort: () => {
-      selectedEffort = target.dataset.id;
-      updateModelPill();
-      renderModelPanel();
-      vscode.postMessage({ type: 'setEffort', effort: selectedEffort });
-    },
-    pickMode: () => { setMode(target.dataset.id); closePopovers(); composer.focus(); },
-    pickSubRole: () => { launcherRole = target.dataset.role || 'explore'; renderPanel(); },
-    launchSubagent: () => {
-      const inp = $('subagentTaskInput');
-      const task = inp ? inp.value.trim() : '';
-      if (!task) { if (inp) inp.focus(); return; }
-      showView('chat');
-      vscode.postMessage({ type: 'spawnSubagent', role: launcherRole, task });
-    },
-    copyCode: () => {
-      const codeEl = target.closest('.code-block')?.querySelector('code');
-      if (codeEl && navigator.clipboard) {
-        navigator.clipboard.writeText(codeEl.textContent || '').then(() => {
-          target.textContent = 'Copied';
-          setTimeout(() => { target.textContent = 'Copy'; }, 1200);
-        }).catch(() => {});
-      }
-    },
-    skill: () => { showView('chat'); vscode.postMessage({ type: 'insertSkill', selector: target.dataset.selector }); },
-    resume: () => { showView('chat'); vscode.postMessage({ type: 'resume', sessionId: target.dataset.id }); },
-    removeImage: () => vscode.postMessage({ type: 'removeImage', index: Number(target.dataset.index) }),
-    recheck: () => {
-      const card = target.closest('.setup-item');
-      if (card) card.remove();
-      vscode.postMessage({ type: 'recheck' });
+      return `<p class="menu-title"><span>Model</span></p>
+        <div role="radiogroup" aria-label="Model" class="model-list">${state.models.map((m) => `<button type="button" class="menu-item two" role="radio" aria-checked="${m.modelId === state.model}" data-action="model" data-id="${esc(m.modelId)}">
+          <span class="grow"><span class="name">${esc(m.displayLabel)}</span><span class="desc">${[m.contextLimit ? `${fmtNum(m.contextLimit)} context` : '', esc(m.description)].filter(Boolean).join(' · ')}</span></span>
+          <span class="tick">${m.modelId === state.model ? icon('check') : ''}</span></button>`).join('') || `<p class="menu-note">${state.modelsLoaded ? 'Muse reported no models. Check that you are signed in.' : 'Waiting for the model list from Muse.'}</p>`}</div>
+        ${efforts.length ? `<p class="menu-title"><span>Reasoning effort</span></p>
+          <div class="segmented" role="radiogroup" aria-label="Reasoning effort">${efforts.map((e) => `<button type="button" role="radio" aria-checked="${e === state.effort}" data-action="effort" data-id="${esc(e)}">${esc(effortName(e))}</button>`).join('')}</div>` : ''}`;
     },
   };
-  if (action === 'toggleDisclosure') {
-    const body = target.parentElement.querySelector('.disclosure-body');
-    const open = body.classList.toggle('hidden') === false;
-    target.setAttribute('aria-expanded', String(open));
-    return;
+
+  function toggleMenu(id, force) {
+    const wasOpen = openMenu() === id;
+    closeMenus();
+    if (wasOpen && !force) return;
+    const menu = $(id);
+    menu.innerHTML = RENDER_MENU[id]();
+    menu.classList.remove('hidden');
+    $(MENUS[id]).setAttribute('aria-expanded', 'true');
+    (menu.querySelector('[aria-checked="true"]') || menu.querySelector('button:not(:disabled)'))?.focus();
   }
-  if (simple[action]) { simple[action](event); return; }
-  if (action === 'approval') {
-    const card = target.closest('.approval-item');
-    const feedback = card ? card.querySelector('.feedback').value.trim() : '';
-    vscode.postMessage({ type: 'approvalChoice', approvalId: target.dataset.id, choiceId: target.dataset.choice, feedback });
-    if (card) card.querySelectorAll('button,input').forEach((n) => (n.disabled = true));
-  } else if (action === 'option') {
-    const question = target.closest('.question');
-    if (question.dataset.mode === 'multiple') target.classList.toggle('selected');
-    else {
-      question.querySelectorAll('[data-action="option"]').forEach((n) => n.classList.remove('selected'));
-      target.classList.add('selected');
+
+  /* ---------------- Mode and model ---------------- */
+  function renderMode() {
+    const mode = MODES.find((m) => m.id === state.mode) || MODES[0];
+    $('modeLabel').textContent = mode.name;
+    setIcon($('modeIcon'), mode.icon);
+    $('composerWrap').dataset.mode = mode.id;
+    if (openMenu() === 'modeMenu') $('modeMenu').innerHTML = RENDER_MENU.modeMenu();
+  }
+  function cycleMode() {
+    const order = state.restricted ? ['plan'] : ['ask', 'accept', 'plan'];
+    const next = order[(order.indexOf(state.mode) + 1) % order.length];
+    send('setMode', { mode: next });
+    announce(MODES.find((m) => m.id === next).name);
+  }
+
+  const activeModel = () => state.models.find((m) => m.modelId === state.model)
+    || state.models.find((m) => m.isActive) || state.models.find((m) => m.isDefault) || state.models[0];
+  const effortOptions = () => activeModel()?.variants || [];
+  function renderModel() {
+    const model = activeModel();
+    $('modelName').textContent = model ? model.displayLabel : 'Model';
+    $('effortName').textContent = effortName(state.effort);
+    if (openMenu() === 'modelMenu') $('modelMenu').innerHTML = RENDER_MENU.modelMenu();
+  }
+
+  /* ---------------- @ and / suggestions ---------------- */
+  const COMMANDS = [
+    ['new', 'Start a new chat'], ['model', 'Change model or effort'], ['compact', 'Summarize to free up context'],
+    ['history', 'Browse earlier chats'], ['rewind', 'Restore to an earlier message'], ['fork', 'Branch this chat'],
+    ['rename', 'Name this chat'], ['usage', 'Limits and context'], ['agent', 'Start a subagent: /agent <role> <task>'],
+    ['subagents', 'Manage subagents'], ['tasks', 'Background tasks'], ['skills', 'Available skills'], ['recap', 'Summarize what happened'],
+  ];
+  const suggest = { options: [], index: 0, start: 0, seq: 0 };
+  const suggestOpen = () => !$('suggest').classList.contains('hidden');
+
+  function closeSuggest() {
+    suggest.seq += 1;
+    $('suggest').classList.add('hidden');
+    composer.removeAttribute('aria-activedescendant');
+  }
+
+  function showSuggest(options) {
+    if (!options.length) { closeSuggest(); return; }
+    suggest.options = options;
+    suggest.index = 0;
+    $('suggest').classList.remove('hidden');
+    paintSuggest();
+  }
+
+  function paintSuggest() {
+    $('suggest').innerHTML = suggest.options.map((o, i) => `<div class="menu-item" role="option" id="opt${i}" aria-selected="${i === suggest.index}" data-action="accept" data-index="${i}">
+      <span class="mono">${esc(o.label)}</span><span class="grow muted truncate">${esc(o.desc || '')}</span></div>`).join('');
+    composer.setAttribute('aria-activedescendant', `opt${suggest.index}`);
+    $(`opt${suggest.index}`)?.scrollIntoView({ block: 'nearest' });
+  }
+
+  function updateSuggest() {
+    const before = composer.value.slice(0, composer.selectionStart);
+    const slash = /^\/([\w:-]*)$/.exec(before);
+    const at = /(?:^|\s)@([^\s@]*)$/.exec(before);
+    if (slash) {
+      const q = slash[1].toLowerCase();
+      suggest.start = 0;
+      showSuggest([
+        ...COMMANDS.map(([name, desc]) => ({ label: `/${name}`, desc })),
+        ...state.skills.map((s) => ({ label: `/${s.selector}`, desc: s.description || s.displayName })),
+      ].filter((o) => o.label.slice(1).toLowerCase().includes(q)));
+    } else if (at) {
+      suggest.start = before.length - at[1].length - 1;
+      suggest.seq += 1;
+      send('queryFiles', { query: at[1], seq: suggest.seq });
+    } else closeSuggest();
+  }
+
+  function acceptSuggest(index) {
+    const option = suggest.options[index];
+    if (!option) return;
+    const caret = composer.selectionStart;
+    composer.value = `${composer.value.slice(0, suggest.start)}${option.label} ${composer.value.slice(caret)}`;
+    const at = suggest.start + option.label.length + 1;
+    composer.setSelectionRange(at, at);
+    closeSuggest();
+    composer.focus();
+    grow();
+  }
+
+  /* ---------------- Composer ---------------- */
+  function grow() {
+    composer.style.height = 'auto';
+    composer.style.height = `${Math.min(200, composer.scrollHeight)}px`;
+  }
+  function insert(text) {
+    const start = composer.selectionStart ?? composer.value.length;
+    const head = composer.value.slice(0, start);
+    const gap = head && !/\s$/.test(head) ? ' ' : '';
+    composer.value = head + gap + text + composer.value.slice(composer.selectionEnd ?? start);
+    const at = (head + gap + text).length;
+    composer.setSelectionRange(at, at);
+    composer.focus();
+    grow();
+  }
+  function submit() {
+    const text = composer.value.trim();
+    if (!text && !$('imageChips').childElementCount) return;
+    composer.value = '';
+    grow();
+    closeMenus();
+    find('plan', '1')?.remove();
+    state.pinned = true;
+    send('send', { text, ...(state.effort ? { effort: state.effort } : {}) });
+  }
+
+  function renderContextChip() {
+    const file = state.activeFile ? state.activeFile.split('/').pop() : '';
+    const label = !state.includeContext ? 'Context off'
+      : !file ? 'No active file'
+        : state.selectedLines ? `${plural(state.selectedLines, 'line')} in ${file}` : file;
+    $('contextLabel').textContent = label;
+    setIcon($('contextIcon'), state.includeContext ? 'eye' : 'eye_off');
+    $('contextChip').setAttribute('aria-pressed', String(state.includeContext));
+    $('contextChip').setAttribute('aria-label', `Send editor context: ${label}`);
+    $('contextChip').title = state.activeFile || 'No active file';
+  }
+
+  function setRunning(next) {
+    if (next && !state.running) state.runStarted = Date.now();
+    state.running = next;
+    $('working').classList.toggle('hidden', !next);
+    $('stopBtn').classList.toggle('hidden', !next);
+    $('sendBtn').setAttribute('aria-label', next ? 'Add to the running turn' : 'Send');
+    $('sendBtn').title = next ? 'Add to the running turn (Enter)' : 'Send (Enter)';
+    tick();
+  }
+  function tick() {
+    if (!state.running) return;
+    const secs = Math.round((Date.now() - state.runStarted) / 1000);
+    $('workingText').textContent = `Working${secs >= 3 ? ` · ${secs < 60 ? `${secs}s` : `${Math.floor(secs / 60)}m ${secs % 60}s`}` : '…'}`;
+  }
+  setInterval(tick, 1000);
+
+  $('sendBtn').addEventListener('click', submit);
+  $('stopBtn').addEventListener('click', () => send('stop'));
+  $('newBtn').addEventListener('click', () => { showView(''); send('newSession'); });
+  $('historyBtn').addEventListener('click', () => showView(state.view === 'history' ? '' : 'history'));
+  $('titleBtn').addEventListener('click', () => showView(state.view === 'history' ? '' : 'history'));
+  $('moreBtn').addEventListener('click', () => toggleMenu('moreMenu'));
+  $('addBtn').addEventListener('click', () => toggleMenu('addMenu'));
+  $('modeBtn').addEventListener('click', () => toggleMenu('modeMenu'));
+  $('modelBtn').addEventListener('click', () => toggleMenu('modelMenu'));
+  $('slashBtn').addEventListener('click', () => {
+    closeMenus();
+    composer.value = '/';
+    composer.focus();
+    composer.setSelectionRange(1, 1);
+    updateSuggest();
+  });
+  $('contextChip').addEventListener('click', () => send('toggleContext'));
+  $('ctxMeter').addEventListener('click', () => send('compact'));
+  $('jumpBtn').addEventListener('click', () => { follow(true); composer.focus(); });
+
+  composer.addEventListener('input', () => { grow(); updateSuggest(); });
+  composer.addEventListener('keydown', (event) => {
+    if (suggestOpen()) {
+      const move = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+      if (move) {
+        event.preventDefault();
+        suggest.index = (suggest.index + move + suggest.options.length) % suggest.options.length;
+        paintSuggest();
+        return;
+      }
+      if ((event.key === 'Enter' || event.key === 'Tab') && !event.shiftKey) {
+        const option = suggest.options[suggest.index];
+        // Enter on a fully typed command runs it.
+        if (!(event.key === 'Enter' && composer.value.trim() === option.label && option.label.startsWith('/'))) {
+          event.preventDefault();
+          acceptSuggest(suggest.index);
+          return;
+        }
+      }
     }
-  } else if (action === 'answer') {
-    const card = target.closest('.question-item');
-    const answers = [...card.querySelectorAll('.question')].map((q) => {
-      const selected = [...q.querySelectorAll('.selected')].map((n) => n.dataset.label);
-      const free = q.querySelector('.free-text').value.trim();
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); submit(); }
+  });
+  composer.addEventListener('paste', (event) => {
+    for (const item of event.clipboardData.items || []) {
+      if (!item.type.startsWith('image/')) continue;
+      const reader = new FileReader();
+      reader.onload = () => send('pasteImage', { mediaType: item.type, base64Data: String(reader.result).split(',')[1] || '' });
+      reader.readAsDataURL(item.getAsFile());
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    const target = event.target;
+    const typing = target.matches('input, textarea');
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      if (openMenu() || suggestOpen()) closeMenus(true);
+      else if (state.view) showView('');
+      else if (state.running) send('stop');
+      return;
+    }
+    if (event.key === 'Tab' && event.shiftKey && target === composer) { event.preventDefault(); cycleMode(); return; }
+    if (event.key === 'Enter' && target.dataset.enter === 'reject') {
+      event.preventDefault();
+      decide(target.closest('.ask-item'), target.dataset.id, 'no');
+      return;
+    }
+    if (!typing && /^[1-9]$/.test(event.key) && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      const scope = target.closest('.ask-item') || [...transcript.querySelectorAll('.ask-item')].reverse().find((el) => el.querySelector('.choice:not(:disabled)'));
+      scope?.querySelectorAll('.choice')[Number(event.key) - 1]?.click();
+      return;
+    }
+    // Arrow keys move within menus and radio groups.
+    const group = target.closest('[role="menu"], [role="radiogroup"]');
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+    if (group && step) {
+      const options = [...group.querySelectorAll('button:not(:disabled)')];
+      const next = options[(options.indexOf(target) + step + options.length) % options.length];
+      if (next) { event.preventDefault(); next.focus(); }
+    }
+  });
+
+  function decide(el, reviewId, decision) {
+    const feedback = el?.querySelector('.feedback')?.value || '';
+    if (el) disableCard(el);
+    send('reviewDecision', { reviewId, decision, feedback });
+  }
+
+  /* ---------------- Clicks ---------------- */
+  const ACTIONS = {
+    disclose: (t) => {
+      const body = t.nextElementSibling;
+      const open = !body.classList.toggle('hidden');
+      t.setAttribute('aria-expanded', String(open));
+      const record = [...items.values()].find((r) => r.el.contains(t));
+      if (record) record.open[open ? 'add' : 'delete'](t.dataset.key);
+    },
+    copyCode: (t) => {
+      navigator.clipboard?.writeText(t.closest('.code-block').querySelector('code').textContent).then(() => {
+        t.textContent = 'Copied';
+        announce('Copied');
+        setTimeout(() => { t.textContent = 'Copy'; }, 1200);
+      }).catch(() => {});
+    },
+    openFile: (t) => send('openFile', { filePath: t.dataset.path, line: t.dataset.line }),
+    openUrl: (t) => send('openExternal', { url: t.dataset.url }),
+    viewPatch: (t) => send('viewPatch', { itemId: t.dataset.item, refId: t.dataset.ref }),
+    viewOutput: (t) => send('viewOutput', { itemId: t.dataset.item, refId: t.dataset.ref }),
+    editDiff: (t) => send('editDiff', { callId: t.dataset.call }),
+    showDiff: (t) => send('showDiff', { reviewId: t.dataset.id }),
+    rewind: (t) => send('rewind', { itemId: t.dataset.item }),
+    review: (t) => decide(t.closest('.ask-item'), t.dataset.id, t.dataset.decision),
+    approval: (t) => {
+      const el = t.closest('.ask-item');
+      send('approvalChoice', { approvalId: t.dataset.id, choiceId: t.dataset.choice, feedback: el.querySelector('.feedback').value.trim() });
+      disableCard(el);
+      composer.focus();
+    },
+    plan: (t) => { t.closest('.ask-item').remove(); showEmpty(); send('planDecision', { choice: t.dataset.choice }); composer.focus(); },
+    subagent: (t) => send('subagentControl', { action: t.dataset.act, subagentId: t.dataset.id }),
+    taskStop: (t) => send('taskStop', { taskId: t.dataset.id }),
+    refreshTasks: () => send('refreshTasks'),
+    compact: () => { showView(''); send('compact'); },
+    fork: () => { showView(''); send('fork'); },
+    resume: (t) => { showView(''); send('resume', { sessionId: t.dataset.id }); },
+    rename: (t) => send('rename', { sessionId: t.dataset.id }),
+    skill: (t) => { showView(''); insert(`/${t.dataset.selector} `); },
+    role: (t) => { state.role = t.dataset.role; renderView(); $('view').querySelector('[aria-checked="true"]')?.focus(); },
+    closeView: () => showView(''),
+    view: (t) => showView(t.dataset.view),
+    openInTab: () => { closeMenus(); send('openInTab'); },
+    openTerminal: () => { closeMenus(); send('openTerminal'); },
+    checkSetup: () => { closeMenus(); send('checkSetup'); },
+    openSettings: () => { closeMenus(); send('openSettings'); },
+    attachFile: () => { closeMenus(); send('attachFile'); },
+    attachImage: () => { closeMenus(); send('attachImage'); },
+    mention: () => { closeMenus(); insert('@'); updateSuggest(); },
+    mode: (t) => { closeMenus(true); send('setMode', { mode: t.dataset.mode }); },
+    model: (t) => {
+      state.model = t.dataset.id;
+      if (!effortOptions().includes(state.effort)) state.effort = activeModel()?.defaultReasoningEffort || '';
+      renderModel();
+      closeMenus(true);
+      send('setModel', { modelId: state.model });
+    },
+    effort: (t) => {
+      state.effort = t.dataset.id;
+      renderModel();
+      $('modelMenu').querySelector(`[data-id="${CSS.escape(state.effort)}"]`)?.focus();
+      send('setEffort', { effort: state.effort });
+    },
+    accept: (t) => acceptSuggest(Number(t.dataset.index)),
+    removeImage: (t) => send('removeImage', { index: Number(t.dataset.index) }),
+    banner: (t) => send('bannerAction', { id: t.dataset.id, action: t.dataset.act }),
+    installCli: () => send('installCli'),
+    login: () => send('login'),
+    recheck: (t) => { t.closest('.setup-item')?.remove(); send('recheck'); },
+  };
+
+  // Keep the composer focused while picking a suggestion with the mouse.
+  $('suggest').addEventListener('mousedown', (event) => event.preventDefault());
+  document.addEventListener('click', (event) => {
+    const target = event.target.closest('[data-action]');
+    if (!target && !event.target.closest('.popover') && !Object.values(MENUS).some((id) => event.target.closest(`#${id}`)) && event.target !== composer) closeMenus();
+    if (target && ACTIONS[target.dataset.action]) ACTIONS[target.dataset.action](target, event);
+  });
+  document.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const form = event.target;
+    if (form.id === 'launcher') {
+      const task = $('subagentTask').value.trim();
+      if (!task) { $('subagentTask').focus(); return; }
+      showView('');
+      send('spawnSubagent', { role: state.role, task });
+      return;
+    }
+    const answers = [...form.querySelectorAll('fieldset')].map((q) => {
+      const picked = [...q.querySelectorAll('input:checked')].map((n) => n.value);
+      const free = q.querySelector('.free').value.trim();
       const answer = { questionId: q.dataset.qid };
       if (free) answer.freeText = free;
-      else if (q.dataset.mode === 'multiple') answer.selectedLabels = selected;
-      else if (selected.length) answer.selectedLabel = selected[0];
+      else if (q.dataset.mode === 'multiple') answer.selectedLabels = picked;
+      else if (picked.length) answer.selectedLabel = picked[0];
       return answer;
     });
-    vscode.postMessage({ type: 'answerQuestion', userInputId: target.dataset.id, answers });
-    card.querySelectorAll('button,input').forEach((n) => (n.disabled = true));
-  }
-});
+    send('answerQuestion', { userInputId: form.dataset.questionForm, answers });
+    disableCard(form);
+  });
+  document.addEventListener('input', (event) => {
+    if (event.target.id !== 'sessionSearch') return;
+    state.sessionQuery = event.target.value;
+    $('sessionList').innerHTML = sessionList();
+  });
 
-window.addEventListener('message', (event) => {
-  const msg = event.data;
-  switch (msg.type) {
-    case 'reset':
-      transcript.innerHTML = ''; items.clear(); subagents.clear();
-      contextRowState = null; tokenLineState = '';
-      updateInlineContext(); updateSubagentPill();
-      $('todos').classList.add('hidden'); delete $('todos').dataset.hasItems;
-      renderWelcome();
-      composer.focus();
-      break;
-    case 'items': (msg.items || []).forEach(upsertItem); break;
-    case 'item': upsertItem(msg.item); scrollToBottom(); break;
-    case 'delta': {
-      const record = items.get(msg.itemId);
-      if (record) {
-        if (msg.field === 'output') record.outputRaw = (record.outputRaw || '') + msg.delta;
-        else record.raw = (record.raw || '') + msg.delta;
-        renderItem(record);
-        scrollToBottom();
+  /* ---------------- Host messages ---------------- */
+  const ON = {
+    reset: () => {
+      transcript.innerHTML = '';
+      items.clear(); subagents.clear(); dirty.clear();
+      state.context = null; state.tokens = ''; state.pinned = true;
+      $('ctxMeter').classList.add('hidden');
+      $('todos').innerHTML = ''; $('todos').classList.add('hidden');
+      $('chatTitle').textContent = 'New chat';
+      showEmpty();
+    },
+    status: (m) => {
+      state.mode = m.mode || state.mode;
+      state.sessionId = m.sessionId;
+      state.activeFile = m.activeFile;
+      state.selectedLines = m.selectedLines;
+      state.includeContext = m.includeContext;
+      $('chatTitle').textContent = m.title || 'New chat';
+      setRunning(Boolean(m.running));
+      renderContextChip();
+      renderMode();
+      if (m.connected) find('setup', '1')?.remove();
+      $('emptyTitle').textContent = m.connecting && !m.connected ? 'Connecting to Muse…' : 'What should Muse work on?';
+    },
+    env: (m) => {
+      state.reviewOn = m.reviewOn;
+      state.restricted = m.restricted;
+      $('banners').innerHTML = m.banners.map((b) => `<div class="banner" role="status">${icon('warning')}<span class="grow">${esc(b.text)}</span>
+        <span class="actions">${b.actions.map((a) => `<button type="button" class="btn small" data-action="banner" data-id="${b.id}" data-act="${a.id}">${esc(a.label)}</button>`).join('')}
+        ${b.dismissible ? `<button type="button" class="icon-btn quiet small" data-action="banner" data-id="${b.id}" data-act="dismiss" aria-label="Dismiss" title="Dismiss">${icon('close')}</button>` : ''}</span></div>`).join('');
+      renderMode();
+    },
+    items: (m) => { m.items.forEach(upsert); },
+    item: (m) => upsert(m.item),
+    delta: (m) => {
+      const record = items.get(m.itemId);
+      if (!record) return;
+      if (m.field === 'output') record.output += m.delta;
+      else record.raw += m.delta;
+      schedule(record);
+    },
+    subagentStep: (m) => {
+      const sub = subagentFor(m.subagentId);
+      const at = sub.steps.findIndex((s) => s.itemId === m.item.itemId);
+      if (at >= 0) sub.steps[at] = m.item; else sub.steps.push(m.item);
+      refreshSubagent(m.subagentId);
+    },
+    subagentDelta: (m) => { const sub = subagentFor(m.subagentId); sub.live = (sub.live + m.delta).slice(-4000); refreshSubagent(m.subagentId); },
+    approval: (m) => addApproval(m.approval),
+    approvalResolved: (m) => {
+      const el = find('approval', m.approvalId);
+      if (!el) return;
+      const denied = /den|abort|reject|timed/i.test(m.decision || '');
+      const title = el.querySelector('.card-title')?.textContent.replace(/\?$/, '') || 'Permission';
+      const subject = el.querySelector('pre')?.textContent || '';
+      el.innerHTML = `<p class="outcome">${icon(denied ? 'failed' : 'check')}<span>${denied ? 'Denied' : 'Allowed'}: ${esc(title.replace(/^Allow /, ''))} <code class="truncate">${esc(subject.slice(0, 120))}</code></span></p>`;
+      delete el.dataset.approval;
+    },
+    review: (m) => addReview(m.review),
+    reviewResolved: (m) => resolveReview(m.reviewId, m.outcome),
+    unreviewed: (m) => {
+      card('notice-item', `<div class="alert">${icon('warning')}<span class="grow">This change to <code>${esc(m.file)}</code> was not reviewed: the review hook did not run for it.</span></div>
+        <div class="actions">${m.refId ? `<button type="button" class="btn small" data-action="viewPatch" data-item="${esc(m.itemId)}" data-ref="${esc(m.refId)}">View patch</button>` : ''}
+        <button type="button" class="btn small" data-action="openFile" data-path="${esc(m.file)}">Open file</button></div>`);
+      announce(`Unreviewed change to ${m.file}`);
+      follow();
+    },
+    question: (m) => addQuestion(m.question),
+    questionSettled: (m) => { const el = find('question', m.userInputId); if (el) disableCard(el); },
+    turnEnded: (m) => {
+      announce('Muse finished');
+      if (m.planReady) addPlanCard();
+    },
+    usage: (m) => { state.usage = m.rows || []; state.tier = m.tier || ''; if (state.view === 'usage') renderView(); },
+    contextUsage: (m) => {
+      state.context = m.row;
+      const meterButton = $('ctxMeter');
+      meterButton.classList.toggle('hidden', !m.row);
+      if (m.row) {
+        const text = m.row.percent != null ? `${Math.round(m.row.percent)}%` : fmtNum(m.row.usedTokens);
+        meterButton.textContent = text;
+        meterButton.setAttribute('aria-label', `Context used: ${m.row.label}. Compact context.`);
+        meterButton.title = `${m.row.label}. Select to compact.`;
       }
-      break;
-    }
-    case 'subagentStep': {
-      const sub = subagents.get(msg.subagentId) || { item: { subagentId: msg.subagentId }, steps: [], liveText: '' };
-      subagents.set(msg.subagentId, sub);
-      const idx = sub.steps.findIndex((s) => s.itemId === msg.item.itemId);
-      if (idx >= 0) sub.steps[idx] = msg.item; else sub.steps.push(msg.item);
-      const record = [...items.values()].find((r) => r.data.subagentId === msg.subagentId);
-      if (record) renderItem(record);
-      updateSubagentPill();
-      if (activeView === 'panel' && activePanel === 'subagents') renderPanel();
-      break;
-    }
-    case 'subagentDelta': {
-      const sub = subagents.get(msg.subagentId) || { item: { subagentId: msg.subagentId }, steps: [], liveText: '' };
-      subagents.set(msg.subagentId, sub);
-      sub.liveText = (sub.liveText || '') + (msg.delta || '');
-      const record = [...items.values()].find((r) => r.data.subagentId === msg.subagentId);
-      if (record) renderItem(record);
-      break;
-    }
-    case 'approval': addApproval(msg.approval); break;
-    case 'approvalResolved': {
-      const card = transcript.querySelector(`[data-approval-id="${CSS.escape(msg.approvalId)}"]`);
-      if (card) {
-        card.querySelectorAll('button,input').forEach((n) => (n.disabled = true));
-        const head = card.querySelector('.card-head');
-        if (head) head.innerHTML += ` ${statusChip(`${msg.decision || 'resolved'}${msg.resolvedBy ? ' · ' + msg.resolvedBy : ''}`)}`;
-      }
-      break;
-    }
-    case 'question': addQuestion(msg.question); break;
-    case 'questionSettled': {
-      const card = transcript.querySelector(`[data-question-id="${CSS.escape(msg.userInputId)}"]`);
-      if (card) card.querySelectorAll('button,input').forEach((n) => (n.disabled = true));
-      break;
-    }
-    case 'usage':
-      usageRowsState = msg.rows || [];
-      accountTier = msg.tier || '';
-      if (activeView === 'sessions') renderSessions();
-      if (activeView === 'account') renderAccount();
-      break;
-    case 'contextUsage':
-      contextRowState = msg.row || null;
-      updateInlineContext();
-      if (activeView === 'sessions') renderSessions();
-      if (activeView === 'account') renderAccount();
-      break;
-    case 'tokenUsage': {
-      const c = msg.cumulative || {};
+      if (state.view === 'usage') renderView();
+    },
+    tokenUsage: (m) => {
+      const c = m.cumulative || {};
       const cost = c.cost ? ` · $${Number(c.cost.usd).toFixed(2)}${c.cost.partial ? ' (partial)' : ''}` : '';
-      tokenLineState =
-        `Session tokens: ${fmtNum(c.promptTokens)} in · ${fmtNum(c.outputTokens)} out` +
-        (c.cacheReadTokens ? ` · ${fmtNum(c.cacheReadTokens)} cached` : '') + cost;
-      updateInlineContext();
-      if (activeView === 'sessions') renderSessions();
-      if (activeView === 'account') renderAccount();
-      break;
-    }
-    case 'todos': {
-      const box = $('todos');
-      const list = msg.items || [];
-      if (list.length) box.dataset.hasItems = '1'; else delete box.dataset.hasItems;
-      box.classList.toggle('hidden', !list.length || activeView !== 'chat');
-      box.innerHTML = '<div class="todos-head">TODOS</div>' + list.map((t) => {
-        const todoIcon = t.status === 'completed' ? 'todo_done' : t.status === 'inProgress' ? 'todo_active' : 'todo_open';
-        return `<div class="todo ${esc(t.status)}"><span class="todo-icon">${icon(todoIcon)}</span><span class="todo-text">${esc(t.status === 'inProgress' && t.activeForm ? t.activeForm : t.text)}</span></div>`;
-      }).join('');
-      break;
-    }
-    case 'models': models = msg.models || []; renderModels(); break;
-    case 'skills': skills = msg.skills || []; if (activeView === 'panel' && activePanel === 'skills') renderPanel(); break;
-    case 'tasks': tasks = msg.tasks || []; if (activeView === 'panel' && activePanel === 'tasks') renderPanel(); break;
-    case 'history':
-      historySessions = msg.sessions || [];
-      if (activeView === 'sessions') renderSessions();
-      break;
-    case 'showPanel':
-      if (msg.panel === 'history') showView('sessions');
-      else if (msg.panel === 'usage') { accountReturnTo = 'chat'; showView('account'); }
-      else if (msg.panel === 'chat') showView('chat');
-      else showPanel(msg.panel);
-      break;
-    case 'focusModel': case 'focusEffort': showView('chat'); toggleModelPanel(true); break;
-    case 'focusApproval': showView('chat'); togglePopover('popoverMode'); break;
-    case 'approvalModeReset': setMode('Manual', false); selectedApproval = 'onRequest'; break;
-    case 'sessionSetting': {
-      const p = msg.params || {};
-      if (msg.method === 'session/modelChanged' && p.modelId) {
-        selectedModel = p.modelId;
-        updateModelPill();
-      } else if (msg.method === 'session/reasoningEffortChanged' && p.reasoningEffort) {
-        selectedEffort = p.reasoningEffort;
-        updateModelPill();
-      } else if (msg.method === 'session/approvalModeChanged' && p.approvalMode) {
-        const match = MODES.find((m) => m.approval === p.approvalMode);
-        if (match) setMode(match.name, false);
-      }
-      break;
-    }
-    case 'images':
-      $('imageChips').innerHTML = (msg.images || []).map((img, i) =>
-        `<span class="chip"><span class="truncate">${esc(img.name)}</span><button class="chip-remove" data-action="removeImage" data-index="${i}" aria-label="Remove image">${icon('close')}</button></span>`).join('');
-      break;
-    case 'insertText':
-      composer.value += msg.text;
-      autoGrow();
-      composer.focus();
-      break;
-    case 'prefill':
-      composer.value = msg.text;
-      autoGrow();
-      composer.focus();
-      composer.setSelectionRange(composer.value.length, composer.value.length);
-      break;
-    case 'notice': addNotice(msg.text, msg.isError); break;
-    case 'setupCard': {
-      if (transcript.querySelector('.setup-card')) break;
-      hideEmpty();
-      const el = document.createElement('article');
-      el.className = 'item setup-item';
-      const notFound = msg.reason === 'not-found';
-      el.innerHTML = `<div class="card setup-card">
-        <div class="card-head"><span class="card-title">${notFound ? 'MUSE CODE CLI NOT FOUND' : 'SIGN IN TO MUSE CODE'}</span></div>
-        <div class="card-sub">${notFound
-          ? 'Install Meta\'s Muse Code CLI once, sign in, then press Recheck.'
-          : 'The CLI is installed but needs sign-in. Press Sign In, finish in the terminal, then press Recheck.'}</div>
-        <div class="card-actions">
-          ${notFound ? '<button data-action="installCli" class="primary-btn">Install Muse Code CLI</button>' : ''}
-          <button data-action="login" class="${notFound ? '' : 'primary-btn'}">Sign In (muse login)</button>
-          <button data-action="recheck">Recheck</button>
-        </div>
-      </div>`;
-      transcript.appendChild(el);
-      scrollToBottom(true);
-      break;
-    }
-    case 'event': break;
-    case 'status':
-      connected = Boolean(msg.connected);
-      setRunning(Boolean(msg.running));
-      if (msg.connected) { const c = transcript.querySelector('.setup-item'); if (c) c.remove(); }
-      $('activeFile').textContent = msg.activeFile
-        ? msg.activeFile + (msg.hasSelection ? ' · selection' : '') : 'No active file';
-      $('contextToggle').querySelector('.switch').setAttribute('aria-checked', String(Boolean(msg.includeContext)));
-      break;
+      state.tokens = `This chat: ${fmtNum(c.promptTokens)} in, ${fmtNum(c.outputTokens)} out${c.cacheReadTokens ? `, ${fmtNum(c.cacheReadTokens)} cached` : ''}${cost}`;
+      if (state.view === 'usage') renderView();
+    },
+    todos: (m) => {
+      const list = m.items || [];
+      const done = list.filter((t) => t.status === 'completed').length;
+      $('todos').innerHTML = list.length ? `<h2 class="overline">Tasks ${done}/${list.length}</h2><ul>${list.map((t) => `<li class="${esc(t.status)}">
+        ${statusMark(t.status === 'inProgress' ? 'inProgress' : t.status)}<span>${esc(t.status === 'inProgress' && t.activeForm ? t.activeForm : t.text)}</span></li>`).join('')}</ul>` : '';
+      $('todos').classList.toggle('hidden', !list.length || Boolean(state.view));
+    },
+    models: (m) => {
+      state.models = m.models || [];
+      state.modelsLoaded = true;
+      const active = state.models.find((x) => x.isActive) || state.models.find((x) => x.isDefault) || state.models[0];
+      if (active && (active.isActive || !state.models.some((x) => x.modelId === state.model))) state.model = active.modelId;
+      const efforts = effortOptions();
+      const preferred = [state.effort, m.effort, activeModel()?.defaultReasoningEffort].find((e) => efforts.includes(e));
+      state.effort = preferred || '';
+      renderModel();
+    },
+    sessionSetting: (m) => {
+      if (m.params.modelId) state.model = m.params.modelId;
+      if (m.params.reasoningEffort) state.effort = m.params.reasoningEffort;
+      renderModel();
+    },
+    skills: (m) => { state.skills = m.skills || []; if (state.view === 'skills') renderView(); },
+    tasks: (m) => { state.tasks = m.tasks || []; if (state.view === 'tasks') renderView(); },
+    history: (m) => { state.sessions = m.sessions || []; if (state.view === 'history') renderView(); },
+    showPanel: (m) => showView(m.panel === 'chat' ? '' : m.panel),
+    focusModel: () => { showView(''); toggleMenu('modelMenu', true); },
+    focusMode: () => { showView(''); toggleMenu('modeMenu', true); },
+    focusRewind: () => {
+      showView('');
+      const last = [...transcript.querySelectorAll('.rewind')].pop();
+      if (last) last.focus(); else addNotice('There is no earlier message to rewind to.');
+    },
+    focusComposer: () => { showView(''); composer.focus(); },
+    fileSuggestions: (m) => {
+      if (m.seq !== suggest.seq) return;
+      showSuggest(m.files.map((f) => ({ label: `@${f}` })));
+    },
+    images: (m) => {
+      $('imageChips').innerHTML = (m.images || []).map((img, i) => `<span class="attachment"><span class="truncate">${esc(img.name)}</span>
+        <button type="button" class="icon-btn quiet small" data-action="removeImage" data-index="${i}" aria-label="Remove ${esc(img.name)}" title="Remove">${icon('close')}</button></span>`).join('');
+    },
+    insertText: (m) => { showView(''); insert(m.text); },
+    prefill: (m) => { composer.value = ''; showView(''); insert(m.text); },
+    notice: (m) => addNotice(m.text, m.isError),
+    setupCard: (m) => {
+      if (find('setup', '1')) return;
+      const missing = m.reason === 'not-found';
+      card('setup-item', `<div class="card ask">
+        <div class="card-head">${icon('warning')}<span class="card-title">${missing ? 'Muse Code CLI not found' : 'Sign in to Muse Code'}</span></div>
+        <p class="card-sub">${missing ? 'Install Meta’s Muse Code CLI, sign in, then check again.' : 'The CLI needs you to sign in. Finish in the terminal, then check again.'}</p>
+        <div class="actions">${missing ? '<button type="button" class="btn primary" data-action="installCli">Install CLI</button>' : ''}
+          <button type="button" class="btn ${missing ? '' : 'primary'}" data-action="login">Sign in</button>
+          <button type="button" class="btn" data-action="recheck">Check again</button></div></div>`, 'setup', '1');
+      follow();
+    },
+  };
+
+  function refreshSubagent(id) {
+    const record = [...items.values()].find((r) => r.data.subagentId === id);
+    if (record) schedule(record);
+    if (state.view === 'subagents') renderView();
   }
-});
 
-function syncResponsiveClasses() {
-  const w = document.body.clientWidth;
-  const h = document.body.clientHeight;
-  document.body.classList.toggle('is-compact', w > 0 && w <= 380);
-  document.body.classList.toggle('is-ultra-compact', w > 0 && w <= 280);
-  document.body.classList.toggle('is-short', h > 0 && h <= 440);
-}
-if (typeof ResizeObserver !== 'undefined') {
-  new ResizeObserver(syncResponsiveClasses).observe(document.body);
-}
-window.addEventListener('resize', syncResponsiveClasses);
-syncResponsiveClasses();
+  window.addEventListener('message', (event) => {
+    const message = event.data;
+    if (message && ON[message.type]) ON[message.type](message);
+  });
 
-renderWelcome();
-setMode('Manual', false);
-updateModelPill();
-vscode.postMessage({ type: 'ready' });
+  renderMode();
+  renderContextChip();
+  showEmpty();
+  send('ready');
+})();

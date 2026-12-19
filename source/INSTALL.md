@@ -1,15 +1,12 @@
-# Install — Muse Code MONO for VS Code (unofficial, v0.4.0)
+# Install — Muse Code MONO 1.0.0 (unofficial)
 
-v0.4.0 rebuilds the panel UI to match the four approved screens —
-Chat & Composer, Model Selection, Sessions & Usage, and Account & Usage —
-with their exact design tokens as local CSS (no CDN/webfonts), all custom
-Meta-style components (no native selects/details/controls), and inline SVG
-icons. All data is real host/session data; anything the host doesn't expose
-(email/organization, cloud sessions, groups, rewind, voice, MCP contributor
-usage) shows an honest empty/disabled state instead of sample numbers.
+1. In VS Code (or Antigravity): Extensions → `…` → **Install from VSIX…** →
+   `muse-code-mono-1.0.0.vsix`, then **Developer: Reload Window**.
+   It replaces 0.5.0 and earlier in place.
+2. Make sure the Muse Code CLI is installed and signed in (`muse login`). If it
+   isn't, the panel shows a card with **Install CLI**, **Sign in** and
+   **Check again**.
+3. Open a project folder, press `Ctrl+Escape`, and choose **Turn on review** to
+   approve edits before they are written.
 
-Install/upgrade: Extensions -> `...` -> **Install from VSIX...** ->
-`muse-code-mono-0.4.0.vsix`, then Developer: Reload Window.
-Installing replaces v0.3.1 (or older) in place. Requires the Muse
-Code CLI installed and signed in (`muse login`); if it isn't found, the
-panel shows the setup card with Install / Sign In / Recheck.
+Turn review off (**Muse Code: Turn Off Edit Review**) before uninstalling.

@@ -103,7 +103,7 @@ function contextRow(contextUsage) {
 
 const SLASH_COMMANDS = [
   'compact', 'clear', 'new', 'model', 'effort', 'approval', 'history',
-  'fork', 'rename', 'usage', 'skills', 'tasks', 'subagents', 'agent', 'recap', 'help',
+  'fork', 'rename', 'rewind', 'usage', 'skills', 'tasks', 'subagents', 'agent', 'recap', 'help',
 ];
 
 /** Parse a composer slash command. Returns null for normal prompts. */
@@ -159,7 +159,47 @@ function approvalSubjectText(request) {
   return request.rawArgs ? String(request.rawArgs).slice(0, 400) : '';
 }
 
+/** Remove the editor context the panel appends to prompts (for titles and history). */
+function stripContext(text) {
+  return String(text || '').replace(/<ide_context>[\s\S]*?(<\/ide_context>|$)/g, '').trim();
+}
+
+/** `@path#L3-9` mentions, whose lines the host attaches to the prompt. */
+function lineMentions(text) {
+  const out = [];
+  const re = /(?:^|\s)@([^\s@#]+)#L(\d+)(?:-L?(\d+))?/g;
+  for (let m = re.exec(String(text || '')); m; m = re.exec(String(text || ''))) {
+    const start = Math.max(1, Number(m[2]));
+    out.push({ path: m[1], start, end: Math.max(start, Number(m[3] || m[2])) });
+  }
+  return out;
+}
+
+/** Rank paths for the @ menu: basename hits first, then in-order characters. */
+function rankFiles(files, query, limit = 12) {
+  const q = String(query || '').toLowerCase();
+  if (!q) return files.slice(0, limit);
+  const scored = [];
+  for (const file of files) {
+    const lower = file.toLowerCase();
+    const base = lower.slice(lower.lastIndexOf('/') + 1);
+    let score;
+    if (base.startsWith(q)) score = 0;
+    else if (base.includes(q)) score = 1;
+    else if (lower.includes(q)) score = 2;
+    else {
+      let i = 0;
+      for (const ch of lower) if (ch === q[i]) i += 1;
+      if (i < q.length) continue;
+      score = 3;
+    }
+    scored.push([score, file.length, file]);
+  }
+  scored.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2].localeCompare(b[2]));
+  return scored.slice(0, limit).map((x) => x[2]);
+}
+
 module.exports = {
   clampPercent, formatTokens, formatReset, usageRows, parseCliUsage, contextRow,
-  parseSlash, SLASH_COMMANDS, toolSummary, toolFilePath, approvalSubjectText,
+  parseSlash, SLASH_COMMANDS, stripContext, lineMentions, rankFiles, toolSummary, toolFilePath, approvalSubjectText,
 };
