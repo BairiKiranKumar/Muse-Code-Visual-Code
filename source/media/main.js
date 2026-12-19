@@ -21,35 +21,39 @@
   const subagents = new Map(); // id -> {data, steps, live}
   const dirty = new Set();
 
-  /* ---------------- Icons ---------------- */
+  /* ---------------- Icons ----------------
+   * Proper icons only: every glyph is an inline SVG path, never an emoji or
+   * a text character. Rounded line icons; several shapes are from Lucide /
+   * Feather, whose licences ship in media/ICONS-LICENSE.txt. */
   const PATHS = {
     add: '<path d="M12 5v14M5 12h14"/>',
-    add_comment: '<path d="M4 5h16v11H9l-5 4V5z"/><path d="M12 8v5M9.5 10.5h5"/>',
-    history: '<path d="M4 12a8 8 0 1 1 2.3 5.6M4 12V6m0 6h6"/><path d="M12 8v4l3 2"/>',
-    more: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',
-    expand_more: '<path d="M6 9l6 6 6-6"/>',
-    chevron: '<path d="M9 6l6 6-6 6"/>',
-    close: '<path d="M6 6l12 12M18 6L6 18"/>',
-    back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
-    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-    failed: '<path d="M7 7l10 10M17 7L7 17"/>',
-    active: '<circle cx="12" cy="12" r="5" fill="currentColor"/>',
+    add_comment: '<path d="M20 11.5c0 4.1-3.6 7.5-8 7.5-1 0-2-.2-2.9-.5L4 20l1.6-3.9C4.6 14.9 4 13.3 4 11.5 4 7.4 7.6 4 12 4s8 3.4 8 7.5z"/><path d="M12 8.2v6.6M8.7 11.5h6.6"/>',
+    history: '<path d="M3.5 12a8.5 8.5 0 1 0 2.5-6L3.5 8.5"/><path d="M3.5 3.8v4.7h4.7"/><path d="M12 7.5V12l3 2"/>',
+    more: '<circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
+    expand_more: '<path d="m6 9 6 6 6-6"/>',
+    chevron: '<path d="m9 6 6 6-6 6"/>',
+    close: '<path d="M18 6 6 18M6 6l12 12"/>',
+    back: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    failed: '<path d="M18 6 6 18M6 6l12 12"/>',
+    active: '<circle cx="12" cy="12" r="4.5" fill="currentColor" stroke="none"/>',
     pending: '<circle cx="12" cy="12" r="5"/>',
-    warning: '<path d="M12 4l9 16H3L12 4z"/><path d="M12 10v4M12 17h.01"/>',
-    search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/>',
-    arrow_upward: '<path d="M12 19V5M6 11l6-6 6 6"/>',
-    arrow_down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
-    stop: '<rect x="7" y="7" width="10" height="10" fill="currentColor"/>',
-    eye: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/>',
-    eye_off: '<path d="M4 4l16 16M9.5 5.4A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3 3.8M6.6 6.6A16.6 16.6 0 0 0 2 12s3.5 7 10 7a9.6 9.6 0 0 0 4-.9"/>',
-    pan_tool: '<path d="M8 21V10.5a1.8 1.8 0 0 1 3.6 0V6a1.8 1.8 0 0 1 3.6 0v4.5a1.8 1.8 0 0 1 3.6 0v5c0 3-2 5.5-5.4 5.5S8 18.5 8 15z"/>',
-    code: '<path d="M8.5 8L4 12l4.5 4M15.5 8L20 12l-4.5 4"/>',
-    checklist: '<path d="M4 6l1.5 1.5L8 5M11 6h9M4 12l1.5 1.5L8 11M11 12h9M4 18l1.5 1.5L8 17M11 18h9"/>',
-    bolt: '<path d="M13 2L4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/>',
-    rewind: '<path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 6 6"/>',
-    edit: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/>',
+    warning: '<path d="M10.7 4.4 2.8 18a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.3 4.4a2 2 0 0 0-2.6 0z"/><path d="M12 9v4.5M12 17.2h.01"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+    arrow_upward: '<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>',
+    arrow_down: '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
+    stop: '<rect x="7" y="7" width="10" height="10" rx="2.5" fill="currentColor" stroke="none"/>',
+    eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+    eye_off: '<path d="M4 4l16 16"/><path d="M9.9 5.2A10.6 10.6 0 0 1 12 5c6 0 9.5 7 9.5 7a17.5 17.5 0 0 1-2.9 3.7M6.6 6.9A16.8 16.8 0 0 0 2.5 12s3.5 7 9.5 7a10 10 0 0 0 4.1-1"/>',
+    pan_tool: '<path d="M8 21.5v-11a1.9 1.9 0 0 1 3.8 0V6a1.9 1.9 0 0 1 3.8 0v4.5a1.9 1.9 0 0 1 3.8 0V16c0 3-2.1 5.5-5.7 5.5S8 19 8 15.5z"/>',
+    code: '<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>',
+    checklist: '<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>',
+    bolt: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M18.8 15.2l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2z"/>',
+    rewind: '<path d="m9 14-5-5 5-5"/><path d="M4 9h10.5A5.5 5.5 0 0 1 20 14.5 5.5 5.5 0 0 1 14.5 20H11"/>',
+    edit: '<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>',
+    slash: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="m9 15 6-6"/>',
   };
-  const icon = (name) => `<span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter">${PATHS[name] || ''}</svg></span>`;
+  const icon = (name) => `<span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${PATHS[name] || ''}</svg></span>`;
   const setIcon = (el, name) => { el.innerHTML = icon(name); };
   document.querySelectorAll('[data-icon]').forEach((el) => setIcon(el, el.dataset.icon));
 
@@ -70,6 +74,15 @@
   const effortName = (e) => EFFORTS[e] || e || '';
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
   const isLive = (status) => /progress|running|active/i.test(String(status || ''));
+
+  /** One of run, ok, fail or pending, for the timeline dot. */
+  function statusKind(status) {
+    const s = String(status || '');
+    if (/fail|error|declin|reject|denied|cancel|interrupt|stop/i.test(s)) return 'fail';
+    if (/complete|success|done|closed/i.test(s)) return 'ok';
+    return isLive(s) ? 'run' : 'pending';
+  }
+  const statusWord = (status) => ({ run: 'Running', ok: 'Done', fail: 'Failed', pending: 'Pending' })[statusKind(status)];
 
   function statusMark(status) {
     const s = String(status || '');
@@ -110,32 +123,94 @@
     const open = record.open.has(key);
     return `<div class="disclosure ${cls || ''}">
       <button type="button" class="disclosure-head" data-action="disclose" data-key="${key}" aria-expanded="${open}">
-        <span class="chev">${icon('chevron')}</span>${head}
+        ${head}<span class="chev">${icon('chevron')}</span>
       </button>
       <div class="disclosure-body ${open ? '' : 'hidden'}">${body}</div>
     </div>`;
   }
 
+  const parseArgs = (text) => { try { return JSON.parse(text) || {}; } catch { return null; } };
+  const lines = (text) => { const out = String(text ?? '').split('\n'); if (out.length > 1 && out[out.length - 1] === '') out.pop(); return out; };
+
+  /** A clipped block with a control to show the rest. */
+  function clip(record, key, html, rows, tall) {
+    const long = rows > (tall ? 10 : 3);
+    const open = record.open.has(key);
+    return `<div class="clip ${tall ? 'tall' : ''} ${open ? 'expanded' : long ? 'is-clipped' : ''}" tabindex="0">${html}</div>
+      ${long ? `<button type="button" class="more" data-action="expand" data-key="${key}" aria-expanded="${open}">${open ? 'Show less' : 'Show more'}</button>` : ''}`;
+  }
+
+  function ioRow(record, label, key, text) {
+    const rows = Math.max(lines(text).length, Math.ceil(String(text).length / 60));
+    return `<div class="io-row"><span class="io-label">${label}</span><div class="io-body mono">${clip(record, key, esc(text), rows)}</div></div>`;
+  }
+
+  const diffLine = (kind, text) => `<div class="diff-line ${kind}"><span aria-hidden="true">${kind === 'add' ? '+' : '−'}</span><span><span class="sr-only">${kind === 'add' ? 'Added: ' : 'Removed: '}</span>${esc(text) || ' '}</span></div>`;
+
+  /** The change itself, taken from what Muse asked the edit tool to do. */
+  function diffOf(args) {
+    if (!args) return null;
+    const removed = typeof args.find === 'string' ? lines(args.find) : [];
+    const source = typeof args.replace === 'string' ? args.replace : args.content;
+    if (typeof source !== 'string') return null;
+    const added = lines(source);
+    const shown = (list) => list.slice(0, 200);
+    return {
+      added: added.length, removed: removed.length,
+      html: `<div class="diff-lines">${shown(removed).map((l) => diffLine('del', l)).join('')}${shown(added).map((l) => diffLine('add', l)).join('')}</div>`,
+    };
+  }
+
+  const fileName = (p) => String(p).split(/[\\/]/).pop();
+
   function toolHtml(record, item) {
-    const target = item.filePath || item.toolSummary || '';
-    const patch = item.patchSummary
-      ? `<span class="stats"><span>+${item.patchSummary.added}</span> <span>−${item.patchSummary.removed}</span></span>` : '';
+    const name = toolName(item.tool);
+    const args = parseArgs(item.args);
     const output = item.visibleOutput || record.output || '';
-    const body = `
-      ${item.args ? `<p class="label">Input</p><pre tabindex="0">${esc(pretty(item.args))}</pre>` : ''}
-      ${output ? `<p class="label">Output</p><pre tabindex="0">${esc(output)}</pre>` : ''}
-      ${!item.args && !output ? '<p class="label">No details yet.</p>' : ''}`;
-    const actions = [
-      item.hasDiff ? `<button type="button" class="btn small" data-action="editDiff" data-call="${esc(item.callId)}">View diff</button>` : '',
-      !item.hasDiff && item.patchRefId ? `<button type="button" class="btn small" data-action="viewPatch" data-item="${esc(item.itemId)}" data-ref="${esc(item.patchRefId)}">View patch</button>` : '',
-      item.filePath ? `<button type="button" class="btn small" data-action="openFile" data-path="${esc(item.filePath)}">Open file</button>` : '',
-      item.outputRefId ? `<button type="button" class="btn small" data-action="viewOutput" data-item="${esc(item.itemId)}" data-ref="${esc(item.outputRefId)}">Full output</button>` : '',
+    const isEdit = name === 'Edit' || name === 'Write';
+    const isRun = name === 'Run';
+    const diff = isEdit ? diffOf(args) : null;
+    const patch = item.patchSummary;
+    const failed = item.failureReason;
+
+    const command = args && (args.command || args.cmd);
+    const target = isRun ? (args && args.description) || '' : item.filePath || item.toolSummary || '';
+    const label = item.filePath ? fileName(item.filePath) : target;
+    const targetHtml = item.filePath
+      ? `<button type="button" class="tool-target" data-action="openFile" data-path="${esc(item.filePath)}" title="Open ${esc(item.filePath)}">${esc(label)}</button>`
+      : `<span class="tool-target" title="${esc(target)}">${esc(target)}</span>`;
+
+    const links = [
+      item.hasDiff ? `<button type="button" class="more" data-action="editDiff" data-call="${esc(item.callId)}">View diff</button>` : '',
+      !item.hasDiff && item.patchRefId ? `<button type="button" class="more" data-action="viewPatch" data-item="${esc(item.itemId)}" data-ref="${esc(item.patchRefId)}">View patch</button>` : '',
+      item.outputRefId ? `<button type="button" class="more" data-action="viewOutput" data-item="${esc(item.itemId)}" data-ref="${esc(item.outputRefId)}">Full output</button>` : '',
     ].join('');
-    const head = `${statusMark(item.status)}<span class="tool-name">${esc(toolName(item.tool))}</span>
-      <span class="tool-target" title="${esc(target)}">${esc(target)}</span>${patch}`;
-    return `${disclosure(record, 'tool', head, body, 'tool')}
-      ${item.failureReason ? `<p class="error">${icon('warning')}<span>${esc(item.failureReason)}</span></p>` : ''}
-      ${actions ? `<div class="actions">${actions}</div>` : ''}`;
+    const error = failed ? `<p class="error">${icon('warning')}<span>${esc(failed)}</span></p>` : '';
+
+    const input = command || (item.args ? pretty(item.args) : '');
+    const io = `<div class="io">${input ? ioRow(record, 'IN', 'in', input) : ''}${output ? ioRow(record, 'OUT', 'out', output) : ''}</div>`;
+
+    let head = `<p class="tool-head"><span class="tool-name">${esc(name)}</span> ${targetHtml}</p>`;
+    let body = '';
+    if (diff) {
+      const added = patch ? patch.added : diff.added;
+      const removed = patch ? patch.removed : diff.removed;
+      const summary = failed ? 'Not applied'
+        : name === 'Write' ? plural(added, 'line')
+          : `Added ${plural(added, 'line')}${removed ? `, removed ${plural(removed, 'line')}` : ''}`;
+      body = `<p class="sub"><span>${summary}</span>${links}</p>
+        <div class="diff">${clip(record, 'diff', diff.html, diff.added + diff.removed, true)}</div>`;
+    } else if (isRun) {
+      body = `${input || output ? io : ''}${links ? `<p class="sub">${links}</p>` : ''}`;
+    } else {
+      // Reads and searches stay on one line; the details open on request.
+      const open = record.open.has('tool');
+      const count = output ? plural(lines(output).length, 'line') : '';
+      head = `<p class="tool-head"><span class="tool-name">${esc(name)}</span> ${targetHtml}
+        ${input || output ? `<button type="button" class="more" data-action="disclose" data-key="tool" aria-expanded="${open}">${count || 'Details'}</button>` : ''}</p>`;
+      body = `${input || output ? `<div class="disclosure-body ${open ? '' : 'hidden'}">${io}</div>` : ''}${links ? `<p class="sub">${links}</p>` : ''}`;
+    }
+    return `${head}<span class="sr-only">${statusWord(item.status)}</span>${body}${error}`;
   }
 
   function subagentButtons(data) {
@@ -176,9 +251,11 @@
     const el = record.el;
     let html = '';
     switch (item.kind) {
+      // Muse's own background reminders; nothing in them is for the reader.
+      case 'reminderChild': break;
       case 'userMessage':
         html = `<h2 class="sr-only">You</h2><div class="user-body">${esc(item.displayText || item.text || '')}</div>
-          <button type="button" class="rewind" data-action="rewind" data-item="${esc(item.itemId)}" title="Rewind to before this message">${icon('rewind')}<span>Rewind</span></button>`;
+          <button type="button" class="rewind" data-action="rewind" data-item="${esc(item.itemId)}" aria-label="Rewind to before this message" title="Rewind to before this message">${icon('rewind')}</button>`;
         break;
       case 'agentMessage': {
         const text = record.raw || item.text || '';
@@ -187,7 +264,8 @@
       }
       case 'reasoning': {
         const text = (Array.isArray(item.summary) ? item.summary.join('\n') : '') || record.raw || item.text || '';
-        html = text ? disclosure(record, 'think', `<span>${isLive(item.status) ? 'Thinking…' : 'Thought'}</span>`, `<div class="md muted">${markdown(text)}</div>`, 'thinking') : '';
+        const took = item.durationMs >= 1000 ? ` for ${Math.round(item.durationMs / 1000)}s` : '';
+        html = text ? disclosure(record, 'think', `<span>${isLive(item.status) ? 'Thinking…' : `Thought${took}`}</span>`, `<div class="md muted">${markdown(text)}</div>`, 'thinking') : '';
         break;
       }
       case 'toolCall': html = toolHtml(record, item); break;
@@ -216,6 +294,11 @@
     }
     el.innerHTML = html;
     el.classList.toggle('hidden', !html);
+    // Timeline dot: everything except your own messages and separators.
+    const timed = item.kind !== 'userMessage' && item.kind !== 'compaction';
+    el.classList.toggle('tl', timed);
+    const kind = item.kind === 'agentMessage' ? 'ok' : statusKind(item.controlStatus || item.status);
+    for (const name of ['run', 'ok', 'fail', 'pending']) el.classList.toggle(`dot-${name}`, timed && kind === name);
   }
 
   function upsert(item) {
@@ -244,24 +327,44 @@
     const batch = [...dirty];
     dirty.clear();
     for (const record of batch) {
-      const focused = record.el.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+      const active = record.el.contains(document.activeElement) ? document.activeElement : null;
+      const focused = active && active.dataset.key ? `[data-action="${active.dataset.action}"][data-key="${active.dataset.key}"]` : null;
       renderItem(record);
-      if (focused) record.el.querySelector(`[data-key="${focused}"]`)?.focus();
+      if (focused) record.el.querySelector(focused)?.focus();
     }
+    linkTimeline();
     showEmpty();
     follow();
   }
+  // The connector runs between neighbouring dots, so it has to skip rows that draw nothing.
+  function linkTimeline() {
+    const rows = [...transcript.children].filter((el) => !el.classList.contains('hidden'));
+    rows.forEach((el, i) => {
+      el.classList.toggle('tl-first', !rows[i - 1]?.classList.contains('tl'));
+      el.classList.toggle('tl-last', !rows[i + 1]?.classList.contains('tl'));
+    });
+  }
 
+  const prompts = $('prompts');
   function card(cls, html, key, value) {
     const el = document.createElement('article');
     el.className = `item ${cls}`;
     if (key) el.dataset[key] = value;
     el.innerHTML = html;
-    transcript.appendChild(el);
+    (cls === 'ask-item' ? prompts : transcript).appendChild(el);
     showEmpty();
     return el;
   }
-  const find = (key, value) => [...transcript.children].find((el) => el.dataset[key] === value);
+  const find = (key, value) => [...prompts.children, ...transcript.children].find((el) => el.dataset[key] === value);
+  /** Remove an answered card; the tool row in the transcript shows what happened. */
+  function dismiss(el, said) {
+    if (!el) return;
+    const hadFocus = el.contains(document.activeElement);
+    el.remove();
+    if (said) announce(said);
+    if (hadFocus) (prompts.querySelector('.choice:not(:disabled)') || composer).focus();
+    follow();
+  }
 
   function addNotice(text, isError) {
     card('notice-item', isError
@@ -276,7 +379,7 @@
     if (!composer.value && !state.view) el.querySelector('.choice')?.focus({ preventScroll: true });
   }
   const choice = (i, attrs, label, primary) => `<button type="button" class="choice ${primary ? 'primary' : ''}" ${attrs}>
-    <kbd aria-hidden="true">${i}</kbd><span>${label}</span></button>`;
+    <span class="num" aria-hidden="true">${i}</span><span>${label}</span></button>`;
   const statLine = (added, removed) => `<span class="stats" title="${plural(added, 'line')} added, ${plural(removed, 'line')} removed"><span>+${added}</span> <span>−${removed}</span></span>`;
 
   function addReview(review) {
@@ -293,21 +396,14 @@
       </div>
       <input class="field feedback" type="text" data-enter="reject" data-id="${id}" aria-label="Tell Muse what to do instead" placeholder="Tell Muse what to do instead">
     </div>`, 'review', review.reviewId);
-    el.dataset.summary = `${review.file}|${review.added}|${review.removed}`;
     announce(`Muse asks to edit ${review.file}`);
     follow(true);
     focusChoice(el);
   }
 
   function resolveReview(reviewId, outcome) {
-    const el = find('review', reviewId);
-    if (!el) return;
-    const [file, added, removed] = el.dataset.summary.split('|');
-    const label = outcome === 'accepted' ? 'Accepted' : outcome === 'rejected' ? 'Rejected' : 'Cancelled';
-    const hadFocus = el.contains(document.activeElement);
-    el.innerHTML = `<p class="outcome">${icon(outcome === 'accepted' ? 'check' : 'failed')}<span>${label} edit to <code>${esc(file)}</code></span>${statLine(Number(added), Number(removed))}</p>`;
-    delete el.dataset.review;
-    if (hadFocus) composer.focus();
+    const word = outcome === 'accepted' ? 'Accepted' : outcome === 'rejected' ? 'Rejected' : 'Cancelled';
+    dismiss(find('review', reviewId), `${word} the edit`);
   }
 
   function addApproval(approval) {
@@ -403,6 +499,13 @@
     return days < 7 ? 'Previous 7 days' : 'Older';
   }
 
+  function ago(iso) {
+    const mins = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
+    if (!Number.isFinite(mins)) return '';
+    if (mins < 60) return mins < 1 ? 'now' : `${mins}m`;
+    return mins < 1440 ? `${Math.round(mins / 60)}h` : `${Math.round(mins / 1440)}d`;
+  }
+
   function sessionList() {
     const q = state.sessionQuery.trim().toLowerCase();
     const list = state.sessions.filter((s) => !q || s.title.toLowerCase().includes(q));
@@ -415,7 +518,7 @@
       return `${head}<div class="session ${s.current ? 'current' : ''}">
         <button type="button" class="session-open" data-action="resume" data-id="${esc(s.sessionId)}" ${s.current ? 'aria-current="true"' : ''}>
           <span class="truncate">${esc(s.title)}</span>
-          <span class="meta">${s.current ? 'Current · ' : ''}${plural(s.turnCount || 0, 'turn')}</span></button>
+          <span class="meta" title="${plural(s.turnCount || 0, 'turn')}">${ago(s.updatedAt)}</span></button>
         <button type="button" class="icon-btn quiet" data-action="rename" data-id="${esc(s.sessionId)}" aria-label="Rename ${esc(s.title)}" title="Rename">${icon('edit')}</button>
       </div>`;
     }).join('');
@@ -524,6 +627,7 @@
   function renderMode() {
     const mode = MODES.find((m) => m.id === state.mode) || MODES[0];
     $('modeLabel').textContent = mode.name;
+    $('modeBtn').setAttribute('aria-label', `Permission mode: ${mode.name}`);
     setIcon($('modeIcon'), mode.icon);
     $('composerWrap').dataset.mode = mode.id;
     if (openMenu() === 'modeMenu') $('modeMenu').innerHTML = RENDER_MENU.modeMenu();
@@ -607,9 +711,16 @@
   }
 
   /* ---------------- Composer ---------------- */
+  // While a turn runs one button shows: Stop, or Send once you have typed something.
+  function syncSend() {
+    const typed = !!composer.value.trim();
+    $('stopBtn').classList.toggle('hidden', !state.running || typed);
+    $('sendBtn').classList.toggle('hidden', state.running && !typed);
+  }
   function grow() {
+    syncSend();
     composer.style.height = 'auto';
-    composer.style.height = `${Math.min(200, composer.scrollHeight)}px`;
+    composer.style.height = composer.value ? `${Math.min(200, composer.scrollHeight)}px` : '';
   }
   function insert(text) {
     const start = composer.selectionStart ?? composer.value.length;
@@ -641,14 +752,15 @@
     setIcon($('contextIcon'), state.includeContext ? 'eye' : 'eye_off');
     $('contextChip').setAttribute('aria-pressed', String(state.includeContext));
     $('contextChip').setAttribute('aria-label', `Send editor context: ${label}`);
-    $('contextChip').title = state.activeFile || 'No active file';
+    $('contextChip').title = `${label}${state.activeFile ? ` — ${state.activeFile}` : ''}`;
   }
 
   function setRunning(next) {
     if (next && !state.running) state.runStarted = Date.now();
     state.running = next;
     $('working').classList.toggle('hidden', !next);
-    $('stopBtn').classList.toggle('hidden', !next);
+    composer.placeholder = next ? 'Add to the running turn…' : 'Message Muse…';
+    syncSend();
     $('sendBtn').setAttribute('aria-label', next ? 'Add to the running turn' : 'Send');
     $('sendBtn').title = next ? 'Add to the running turn (Enter)' : 'Send (Enter)';
     tick();
@@ -728,12 +840,12 @@
       return;
     }
     if (!typing && /^[1-9]$/.test(event.key) && !event.ctrlKey && !event.metaKey && !event.altKey) {
-      const scope = target.closest('.ask-item') || [...transcript.querySelectorAll('.ask-item')].reverse().find((el) => el.querySelector('.choice:not(:disabled)'));
+      const scope = target.closest('.ask-item') || [...prompts.querySelectorAll('.ask-item')].reverse().find((el) => el.querySelector('.choice:not(:disabled)'));
       scope?.querySelectorAll('.choice')[Number(event.key) - 1]?.click();
       return;
     }
     // Arrow keys move within menus and radio groups.
-    const group = target.closest('[role="menu"], [role="radiogroup"]');
+    const group = target.closest('[role="menu"], [role="radiogroup"], .choices');
     const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
     if (group && step) {
       const options = [...group.querySelectorAll('button:not(:disabled)')];
@@ -745,13 +857,23 @@
   function decide(el, reviewId, decision) {
     const feedback = el?.querySelector('.feedback')?.value || '';
     if (el) disableCard(el);
+    (prompts.querySelector('.choice:not(:disabled)') || composer).focus();
     send('reviewDecision', { reviewId, decision, feedback });
   }
 
   /* ---------------- Clicks ---------------- */
   const ACTIONS = {
+    expand: (t) => {
+      const box = t.previousElementSibling;
+      const open = box.classList.toggle('expanded');
+      box.classList.toggle('is-clipped', !open);
+      t.textContent = open ? 'Show less' : 'Show more';
+      t.setAttribute('aria-expanded', String(open));
+      const record = [...items.values()].find((r) => r.el.contains(t));
+      if (record) record.open[open ? 'add' : 'delete'](t.dataset.key);
+    },
     disclose: (t) => {
-      const body = t.nextElementSibling;
+      const body = t.closest('.disclosure')?.querySelector('.disclosure-body') || t.closest('.item').querySelector('.disclosure-body');
       const open = !body.classList.toggle('hidden');
       t.setAttribute('aria-expanded', String(open));
       const record = [...items.values()].find((r) => r.el.contains(t));
@@ -858,6 +980,7 @@
   const ON = {
     reset: () => {
       transcript.innerHTML = '';
+      prompts.innerHTML = '';
       items.clear(); subagents.clear(); dirty.clear();
       state.context = null; state.tokens = ''; state.pinned = true;
       $('ctxMeter').classList.add('hidden');
@@ -881,7 +1004,7 @@
     env: (m) => {
       state.reviewOn = m.reviewOn;
       state.restricted = m.restricted;
-      $('banners').innerHTML = m.banners.map((b) => `<div class="banner" role="status">${icon('warning')}<span class="grow">${esc(b.text)}</span>
+      $('banners').innerHTML = m.banners.map((b) => `<div class="banner" role="status"><span class="grow banner-text">${icon('warning')}<span>${esc(b.text)}</span></span>
         <span class="actions">${b.actions.map((a) => `<button type="button" class="btn small" data-action="banner" data-id="${b.id}" data-act="${a.id}">${esc(a.label)}</button>`).join('')}
         ${b.dismissible ? `<button type="button" class="icon-btn quiet small" data-action="banner" data-id="${b.id}" data-act="dismiss" aria-label="Dismiss" title="Dismiss">${icon('close')}</button>` : ''}</span></div>`).join('');
       renderMode();
@@ -903,15 +1026,7 @@
     },
     subagentDelta: (m) => { const sub = subagentFor(m.subagentId); sub.live = (sub.live + m.delta).slice(-4000); refreshSubagent(m.subagentId); },
     approval: (m) => addApproval(m.approval),
-    approvalResolved: (m) => {
-      const el = find('approval', m.approvalId);
-      if (!el) return;
-      const denied = /den|abort|reject|timed/i.test(m.decision || '');
-      const title = el.querySelector('.card-title')?.textContent.replace(/\?$/, '') || 'Permission';
-      const subject = el.querySelector('pre')?.textContent || '';
-      el.innerHTML = `<p class="outcome">${icon(denied ? 'failed' : 'check')}<span>${denied ? 'Denied' : 'Allowed'}: ${esc(title.replace(/^Allow /, ''))} <code class="truncate">${esc(subject.slice(0, 120))}</code></span></p>`;
-      delete el.dataset.approval;
-    },
+    approvalResolved: (m) => dismiss(find('approval', m.approvalId), /den|abort|reject|timed/i.test(m.decision || '') ? 'Denied' : 'Allowed'),
     review: (m) => addReview(m.review),
     reviewResolved: (m) => resolveReview(m.reviewId, m.outcome),
     unreviewed: (m) => {
@@ -922,7 +1037,7 @@
       follow();
     },
     question: (m) => addQuestion(m.question),
-    questionSettled: (m) => { const el = find('question', m.userInputId); if (el) disableCard(el); },
+    questionSettled: (m) => dismiss(find('question', m.userInputId)),
     turnEnded: (m) => {
       announce('Muse finished');
       if (m.planReady) addPlanCard();
@@ -950,7 +1065,7 @@
       const list = m.items || [];
       const done = list.filter((t) => t.status === 'completed').length;
       $('todos').innerHTML = list.length ? `<h2 class="overline">Tasks ${done}/${list.length}</h2><ul>${list.map((t) => `<li class="${esc(t.status)}">
-        ${statusMark(t.status === 'inProgress' ? 'inProgress' : t.status)}<span>${esc(t.status === 'inProgress' && t.activeForm ? t.activeForm : t.text)}</span></li>`).join('')}</ul>` : '';
+        <span class="box" aria-hidden="true">${t.status === 'completed' ? icon('check') : ''}</span><span class="sr-only">${statusWord(t.status)}: </span><span>${esc(t.status === 'inProgress' && t.activeForm ? t.activeForm : t.text)}</span></li>`).join('')}</ul>` : '';
       $('todos').classList.toggle('hidden', !list.length || Boolean(state.view));
     },
     models: (m) => {

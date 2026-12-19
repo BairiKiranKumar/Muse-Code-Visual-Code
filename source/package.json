@@ -2,7 +2,7 @@
   "name": "muse-code-mono",
   "displayName": "Muse Code - MONO",
   "description": "Unofficial black-and-white VS Code front end for Meta's Muse Code CLI: review edits as diffs before they are written, permission modes with a read-only Plan mode, rewind, chat history, @-mentions, subagents, and usage meters.",
-  "version": "1.0.0",
+  "version": "1.1.2",
   "publisher": "muse-local",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -41,7 +41,7 @@
         {
           "type": "webview",
           "id": "museMono.chat",
-          "name": "Chat",
+          "name": "Muse Code",
           "contextualTitle": "Muse Code",
           "icon": "media/activity.svg"
         }
@@ -51,7 +51,8 @@
       {
         "category": "Muse Code",
         "command": "museMono.openChat",
-        "title": "Open Chat"
+        "title": "Open Chat",
+        "icon": "$(comment-discussion)"
       },
       {
         "category": "Muse Code",
@@ -74,37 +75,44 @@
       {
         "category": "Muse Code",
         "command": "museMono.openTerminal",
-        "title": "Open Muse in Terminal"
+        "title": "Open Muse in Terminal",
+        "icon": "$(terminal)"
       },
       {
         "category": "Muse Code",
         "command": "museMono.stop",
-        "title": "Stop Current Run"
+        "title": "Stop Current Run",
+        "icon": "$(debug-stop)"
       },
       {
         "category": "Muse Code",
         "command": "museMono.addSelection",
-        "title": "Add Selection to Chat"
+        "title": "Add Selection to Chat",
+        "icon": "$(selection)"
       },
       {
         "category": "Muse Code",
         "command": "museMono.explainSelection",
-        "title": "Explain Selection"
+        "title": "Explain Selection",
+        "icon": "$(lightbulb)"
       },
       {
         "category": "Muse Code",
         "command": "museMono.fixSelection",
-        "title": "Fix Selection"
+        "title": "Fix Selection",
+        "icon": "$(wrench)"
       },
       {
         "category": "Muse Code",
         "command": "museMono.refactorSelection",
-        "title": "Refactor Selection"
+        "title": "Refactor Selection",
+        "icon": "$(edit)"
       },
       {
         "category": "Muse Code",
         "command": "museMono.fixDiagnostics",
-        "title": "Fix Workspace Problems"
+        "title": "Fix Workspace Problems",
+        "icon": "$(checklist)"
       },
       {
         "category": "Muse Code",
@@ -121,37 +129,44 @@
       {
         "category": "Muse Code",
         "command": "museMono.enableReview",
-        "title": "Turn On Edit Review"
+        "title": "Turn On Edit Review",
+        "icon": "$(eye)"
       },
       {
         "category": "Muse Code",
         "command": "museMono.disableReview",
-        "title": "Turn Off Edit Review"
+        "title": "Turn Off Edit Review",
+        "icon": "$(eye-closed)"
       },
       {
         "category": "Muse Code",
         "command": "museMono.resetTrust",
-        "title": "Reset Folder Trust"
+        "title": "Reset Folder Trust",
+        "icon": "$(shield)"
       },
       {
         "category": "Muse Code",
         "command": "museMono.compact",
-        "title": "Compact Context"
+        "title": "Compact Context",
+        "icon": "$(archive)"
       },
       {
         "category": "Muse Code",
         "command": "museMono.checkSetup",
-        "title": "Check Setup"
+        "title": "Check Setup",
+        "icon": "$(check-all)"
       },
       {
         "category": "Muse Code",
         "command": "museMono.login",
-        "title": "Sign In (muse login)"
+        "title": "Sign In (muse login)",
+        "icon": "$(account)"
       },
       {
         "category": "Muse Code",
         "command": "museMono.installCli",
-        "title": "Install Muse Code CLI"
+        "title": "Install Muse Code CLI",
+        "icon": "$(download)"
       }
     ],
     "keybindings": [
@@ -178,18 +193,6 @@
       }
     ],
     "menus": {
-      "view/title": [
-        {
-          "command": "museMono.openInTab",
-          "when": "view == museMono.chat",
-          "group": "navigation@1"
-        },
-        {
-          "command": "museMono.history",
-          "when": "view == museMono.chat",
-          "group": "navigation@2"
-        }
-      ],
       "commandPalette": [
         {
           "command": "museMono.addSelection",

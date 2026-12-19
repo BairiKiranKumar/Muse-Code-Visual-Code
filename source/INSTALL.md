@@ -1,8 +1,8 @@
-# Install — Muse Code MONO 1.0.0 (unofficial)
+# Install — Muse Code MONO 1.1.2 (unofficial)
 
 1. In VS Code (or Antigravity): Extensions → `…` → **Install from VSIX…** →
-   `muse-code-mono-1.0.0.vsix`, then **Developer: Reload Window**.
-   It replaces 0.5.0 and earlier in place.
+   `muse-code-mono-1.1.2.vsix`, then **Developer: Reload Window**.
+   It replaces 1.1.1 and earlier in place.
 2. Make sure the Muse Code CLI is installed and signed in (`muse login`). If it
    isn't, the panel shows a card with **Install CLI**, **Sign in** and
    **Check again**.

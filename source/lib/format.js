@@ -14,16 +14,68 @@ function formatTokens(n) {
   return String(Math.round(v));
 }
 
+function formatDuration(diffMs) {
+  const diff = Number(diffMs);
+  if (!Number.isFinite(diff) || diff <= 0) return '';
+  const mins = Math.round(diff / 60000);
+  if (mins < 60) return `${mins}m`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 48) return `${hours}h ${mins % 60}m`;
+  const days = Math.floor(hours / 24);
+  return `${days}d ${hours % 24}h`;
+}
+
 function formatReset(resetsAtMs, nowMs) {
   const diff = Number(resetsAtMs) - (nowMs == null ? Date.now() : nowMs);
   if (!Number.isFinite(diff)) return '';
   if (diff <= 0) return 'resetting…';
-  const mins = Math.round(diff / 60000);
-  if (mins < 60) return `resets in ${mins}m`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 48) return `resets in ${hours}h ${mins % 60}m`;
-  const days = Math.floor(hours / 24);
-  return `resets in ${days}d ${hours % 24}h`;
+  return `resets in ${formatDuration(diff)}`;
+}
+
+function formatShortDateTime(ms) {
+  const n = Number(ms);
+  if (!Number.isFinite(n) || n <= 0) return '';
+  const d = new Date(n);
+  const pad = (v) => String(v).padStart(2, '0');
+  return `${d.getMonth() + 1}/${d.getDate()}, ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function usageBar(percent, width = 10) {
+  const filled = Math.round((clampPercent(percent) / 100) * width);
+  return '■'.repeat(filled) + '□'.repeat(width - filled);
+}
+
+/** Build status bar text and Markdown tooltip from SubscriptionUsage and contextRow. */
+function statusBarInfo(usage, ctx, nowMs) {
+  const now = nowMs == null ? Date.now() : nowMs;
+  const rows = usageRows(usage, now);
+  const bits = [];
+  if (rows.length) {
+    const r = rows[0];
+    const win = r.id === 'weekly' ? '7d' : `${Math.round((r.windowMins || 300) / 60)}h`;
+    const dur = r.resetsAtMs ? formatDuration(r.resetsAtMs - now) : '';
+    bits.push(`${win} ${Math.round(r.usedPercent)}% used${dur ? ` (${dur})` : ''}`);
+  }
+  if (ctx && ctx.percent != null) bits.push(`${Math.round(ctx.percent)}% ctx`);
+  const text = `$(sparkle) Muse${bits.length ? ` · ${bits.join(' · ')}` : ''}`;
+
+  if (!rows.length && !ctx) return { text, tooltip: 'Open Muse Code chat' };
+
+  const rawTier = usage && usage.tier ? String(usage.tier) : '';
+  const tier = rawTier && !/^\d+$/.test(rawTier) && rawTier.length <= 32 ? rawTier : '';
+  const lines = [`$(sparkle) **Muse Code Usage**${tier ? ` · ${tier}` : ''}`];
+  for (const r of rows) {
+    const label = r.id === 'weekly' ? 'Weekly used' : `${Math.round((r.windowMins || 300) / 60)}-hour used`;
+    const dt = r.resetsAtMs ? formatShortDateTime(r.resetsAtMs) : '';
+    const resetPart = r.reset ? ` — ${r.reset}${dt ? ` (${dt})` : ''}` : '';
+    lines.push(`${label}: ${usageBar(r.barPercent)} **${Math.round(r.usedPercent)}%**${resetPart}`);
+  }
+  if (ctx && ctx.percent != null) {
+    lines.push(`Context: ${usageBar(ctx.barPercent)} **${Math.round(ctx.percent)}%** (${ctx.label})`);
+  }
+  const asOf = usage && usage.asOfMs ? formatShortDateTime(usage.asOfMs) : '';
+  if (asOf) lines.push(`As of ${asOf}`);
+  return { text, tooltip: lines.join('\n\n') };
 }
 
 /** Normalize a SubscriptionUsage into render-ready rows. */
@@ -164,6 +216,14 @@ function stripContext(text) {
   return String(text || '').replace(/<ide_context>[\s\S]*?(<\/ide_context>|$)/g, '').trim();
 }
 
+/** A chat title from the first prompt: its first line, without markdown marks. */
+function chatTitle(text) {
+  return stripContext(text).split('\n')[0]
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\*\*|`|^\s*(#+|>|-)\s+/g, '')
+    .trim().slice(0, 80);
+}
+
 /** `@path#L3-9` mentions, whose lines the host attaches to the prompt. */
 function lineMentions(text) {
   const out = [];
@@ -200,6 +260,7 @@ function rankFiles(files, query, limit = 12) {
 }
 
 module.exports = {
-  clampPercent, formatTokens, formatReset, usageRows, parseCliUsage, contextRow,
-  parseSlash, SLASH_COMMANDS, stripContext, lineMentions, rankFiles, toolSummary, toolFilePath, approvalSubjectText,
+  clampPercent, formatTokens, formatDuration, formatReset, formatShortDateTime, usageBar, statusBarInfo,
+  usageRows, parseCliUsage, contextRow,
+  parseSlash, SLASH_COMMANDS, stripContext, chatTitle, lineMentions, rankFiles, toolSummary, toolFilePath, approvalSubjectText,
 };

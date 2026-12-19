@@ -16,14 +16,13 @@ const target = () => (host.active && host.controllers.has(host.active) ? host.ac
 
 function updateStatusBar() {
   if (!statusBar) return;
-  const rows = fmt.usageRows(host && host.usage);
   const current = host && target();
   const ctx = fmt.contextRow(current && current.contextUsage);
-  const bits = [];
-  if (rows.length) bits.push(`${Math.round(rows[0].usedPercent)}% limit`);
-  if (ctx && ctx.percent != null) bits.push(`${Math.round(ctx.percent)}% ctx`);
-  statusBar.text = `$(sparkle) Muse${bits.length ? ` · ${bits.join(' · ')}` : ''}`;
-  statusBar.tooltip = 'Open Muse Code chat';
+  const info = fmt.statusBarInfo(host && host.usage, ctx);
+  statusBar.text = info.text;
+  const md = new vscode.MarkdownString(info.tooltip, true);
+  md.isTrusted = false;
+  statusBar.tooltip = md;
   statusBar.show();
 }
 
@@ -132,10 +131,12 @@ function activate(context) {
   statusBar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 90);
   statusBar.command = 'museMono.openChat';
   updateStatusBar();
+  host.fetchCliUsage().then((u) => { if (u && !host.usage) host.setUsage(u); }).catch(() => {});
+  const statusTimer = setInterval(() => updateStatusBar(), 60 * 1000);
 
   const command = (name, run) => vscode.commands.registerCommand(`museMono.${name}`, run);
   context.subscriptions.push(
-    output, statusBar,
+    output, statusBar, { dispose: () => clearInterval(statusTimer) },
     vscode.workspace.registerTextDocumentContentProvider(REVIEW_SCHEME, documentProvider),
     vscode.window.registerWebviewViewProvider('museMono.chat', {
       resolveWebviewView(view) {

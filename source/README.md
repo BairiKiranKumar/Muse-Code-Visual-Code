@@ -27,7 +27,7 @@ Tested on Windows 11. macOS and Linux are untested.
 
 ## Permission modes
 
-Pick one below the composer, or press `Shift+Tab` to cycle the first three.
+Pick one at the bottom of the composer, or press `Shift+Tab` to cycle the first three.
 
 | Mode | What happens to file edits |
 | --- | --- |
@@ -38,7 +38,8 @@ Pick one below the composer, or press `Shift+Tab` to cycle the first three.
 
 ## What's in the panel
 
-- Streaming replies, thinking, and tool rows with input, output and diffs.
+- A timeline of replies, thinking and tool calls, with command input and output
+  blocks and inline diffs. Questions and approvals dock above the composer.
 - **Rewind** on any of your messages: restore the files, the conversation, or both.
 - Chat history with search, resume, rename and fork.
 - `@` file mentions (with `#L3-9` line ranges), image attach and paste, and the
@@ -107,5 +108,5 @@ npm run package   # build the .vsix
 | `lib/controller.js` | One chat: session, modes, review, rewind |
 | `lib/host.js` | The `muse serve` process, trust, hook install |
 | `hook/review-hook.js` | The script Muse runs before a write |
-| `media/` | The webview |
+| `media/` | The webview; icon notices are in `ICONS-LICENSE.txt` |
 | `vendor/muse-sdk/` | Meta's `@muse-code/sdk` 1.4.28 runtime (MIT), unmodified |

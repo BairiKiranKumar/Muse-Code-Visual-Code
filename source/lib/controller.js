@@ -406,7 +406,7 @@ class ChatController {
 
   /** Name a chat after its first prompt until the user or Muse names it. */
   autoTitle(text) {
-    const title = fmt.stripContext(text).split('\n')[0].slice(0, 80);
+    const title = fmt.chatTitle(text);
     if (!title || !this.sessionId) return;
     const all = { ...(this.context.workspaceState.get('museMono.autoTitles') || {}) };
     if (!all[this.sessionId]) {

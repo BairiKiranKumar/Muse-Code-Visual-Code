@@ -29,8 +29,8 @@ function page({ csp, nonce, isTab, style, scripts }) {
     <span class="truncate" id="chatTitle">New chat</span><span data-icon="expand_more"></span>
   </button>
   <nav aria-label="Chat actions">
-    <button type="button" class="icon-btn" id="newBtn" aria-label="New chat" title="New chat"><span data-icon="add_comment"></span></button>
     <button type="button" class="icon-btn" id="historyBtn" aria-label="Chat history" title="Chat history"><span data-icon="history"></span></button>
+    <button type="button" class="icon-btn" id="newBtn" aria-label="New chat" title="New chat"><span data-icon="add_comment"></span></button>
     <button type="button" class="icon-btn" id="moreBtn" aria-label="More actions" title="More actions" aria-haspopup="menu" aria-expanded="false"><span data-icon="more"></span></button>
   </nav>
   <div id="moreMenu" class="popover top hidden" role="menu" aria-label="More actions"></div>
@@ -56,30 +56,30 @@ function page({ csp, nonce, isTab, style, scripts }) {
   <div id="modeMenu" class="popover hidden" role="menu" aria-label="Permission mode"></div>
   <div id="modelMenu" class="popover hidden" role="dialog" aria-label="Model and reasoning effort"></div>
 
+  <div id="prompts" role="region" aria-label="Waiting for your answer"></div>
+
   <div class="composer-card">
     <div id="imageChips"></div>
     <label for="composer" class="sr-only">Message Muse</label>
-    <textarea id="composer" rows="2" placeholder="Message Muse…" aria-controls="suggest" aria-autocomplete="list"></textarea>
+    <textarea id="composer" rows="1" placeholder="Message Muse…" aria-controls="suggest" aria-autocomplete="list"></textarea>
     <div class="composer-toolbar">
-      <button type="button" class="icon-btn quiet" id="addBtn" aria-label="Add context" title="Add context" aria-haspopup="menu" aria-expanded="false"><span data-icon="add"></span></button>
-      <button type="button" class="icon-btn quiet mono-glyph" id="slashBtn" aria-label="Commands" title="Commands">/</button>
+      <button type="button" class="icon-btn" id="addBtn" aria-label="Add context" title="Add context" aria-haspopup="menu" aria-expanded="false"><span data-icon="add"></span></button>
+      <button type="button" class="icon-btn" id="slashBtn" aria-label="Commands" title="Commands"><span data-icon="slash"></span></button>
       <button type="button" class="context-chip" id="contextChip" aria-pressed="true" title="Send the active file and selection with your message">
         <span id="contextIcon" data-icon="eye"></span><span class="truncate" id="contextLabel">No active file</span>
       </button>
-      <span class="grow"></span>
-      <button type="button" class="ctx-meter hidden" id="ctxMeter" title="Context used. Select to compact."></button>
-      <button type="button" class="send-btn stop hidden" id="stopBtn" aria-label="Stop" title="Stop (Esc)"><span data-icon="stop"></span></button>
-      <button type="button" class="send-btn" id="sendBtn" aria-label="Send" title="Send (Enter)"><span data-icon="arrow_upward"></span></button>
+      <div class="footer-right">
+        <button type="button" class="ctx-meter hidden" id="ctxMeter" title="Context used. Select to compact."></button>
+        <button type="button" class="foot-btn" id="modelBtn" aria-haspopup="dialog" aria-expanded="false" title="Model and reasoning effort">
+          <span class="truncate" id="modelName">Model</span><span id="effortName"></span>
+        </button>
+        <button type="button" class="foot-btn" id="modeBtn" aria-haspopup="menu" aria-expanded="false" title="Permission mode (Shift+Tab)">
+          <span id="modeIcon" data-icon="pan_tool"></span><span class="truncate" id="modeLabel">Ask before edits</span>
+        </button>
+        <button type="button" class="send-btn stop hidden" id="stopBtn" aria-label="Stop" title="Stop (Esc)"><span data-icon="stop"></span></button>
+        <button type="button" class="send-btn" id="sendBtn" aria-label="Send" title="Send (Enter)"><span data-icon="arrow_upward"></span></button>
+      </div>
     </div>
-  </div>
-  <div class="composer-foot">
-    <button type="button" class="foot-btn" id="modeBtn" aria-haspopup="menu" aria-expanded="false" title="Permission mode (Shift+Tab)">
-      <span id="modeIcon" data-icon="pan_tool"></span><span class="truncate" id="modeLabel">Ask before edits</span>
-    </button>
-    <span class="grow"></span>
-    <button type="button" class="foot-btn" id="modelBtn" aria-haspopup="dialog" aria-expanded="false" title="Model and reasoning effort">
-      <span class="truncate" id="modelName">Model</span><span class="muted" id="effortName"></span><span data-icon="expand_more"></span>
-    </button>
   </div>
 </footer>
 <div id="announcer" class="sr-only" role="status" aria-live="polite"></div>

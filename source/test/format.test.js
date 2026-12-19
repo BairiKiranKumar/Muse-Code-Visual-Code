@@ -69,3 +69,28 @@ test('parseCliUsage parses muse usage --json allowance', () => {
   assert.equal(fmt.parseCliUsage(''), null);
   assert.equal(fmt.parseCliUsage('{"allowance":null}'), null);
 });
+
+test('chat title: first line only, without markdown marks', () => {
+  assert.equal(fmt.chatTitle('## Fix **the** `session_id` bug in [auth](src/auth.js)\nmore'), 'Fix the session_id bug in auth');
+  assert.equal(fmt.chatTitle('<ide_context>x</ide_context>\n- list the files'), 'list the files');
+});
+
+test('statusBarInfo formats status text and rich markdown tooltip', () => {
+  const now = new Date(2026, 11, 19, 22, 43).getTime();
+  const empty = fmt.statusBarInfo(null, null, now);
+  assert.equal(empty.text, '$(sparkle) Muse');
+  assert.equal(empty.tooltip, 'Open Muse Code chat');
+
+  const usage = {
+    tier: 'Muse Code High Usage',
+    asOfMs: now,
+    window: { usedPercent: 20, resetsAtMs: now + (4 * 60 + 6) * 60000, windowDurationMins: 300 },
+    weekly: { usedPercent: 16, resetsAtMs: now + (49 * 60) * 60000 },
+  };
+  const info = fmt.statusBarInfo(usage, null, now);
+  assert.equal(info.text, '$(sparkle) Muse · 5h 20% used (4h 6m)');
+  assert.match(info.tooltip, /\$\(sparkle\) \*\*Muse Code Usage\*\* · Muse Code High Usage/);
+  assert.match(info.tooltip, /5-hour used: ■■□□□□□□□□ \*\*20%\*\* — resets in 4h 6m \(12\/20, 02:49\)/);
+  assert.match(info.tooltip, /Weekly used: ■■□□□□□□□□ \*\*16%\*\* — resets in 2d 1h \(12\/21, 23:43\)/);
+  assert.match(info.tooltip, /As of 12\/19, 22:43/);
+});
