@@ -153,6 +153,21 @@ function contextRow(contextUsage) {
   };
 }
 
+/** The answer that approves a host approval request, or null when no choice does. */
+function approvalAllowChoice(choices) {
+  if (!Array.isArray(choices)) return null;
+  const allow = choices.find((c) => c && c.choiceId && !/den|abort|reject/i.test(String(c.decision || '')));
+  return allow ? { choiceId: allow.choiceId } : null;
+}
+
+/** One-line summary for the end of a reply once every task is done, else ''. */
+function todoSummary(todos) {
+  const list = Array.isArray(todos) ? todos : [];
+  if (!list.length || !list.every((t) => t && t.status === 'completed')) return '';
+  const names = list.map((t) => String(t.text || '').trim()).filter(Boolean);
+  return names.length ? `All ${list.length} tasks done: ${names.join(' · ')}` : `All ${list.length} tasks done.`;
+}
+
 const SLASH_COMMANDS = [
   'compact', 'clear', 'new', 'model', 'effort', 'approval', 'history',
   'fork', 'rename', 'rewind', 'usage', 'skills', 'tasks', 'subagents', 'agent', 'recap', 'help',
@@ -262,5 +277,5 @@ function rankFiles(files, query, limit = 12) {
 module.exports = {
   clampPercent, formatTokens, formatDuration, formatReset, formatShortDateTime, usageBar, statusBarInfo,
   usageRows, parseCliUsage, contextRow,
-  parseSlash, SLASH_COMMANDS, stripContext, chatTitle, lineMentions, rankFiles, toolSummary, toolFilePath, approvalSubjectText,
+  parseSlash, SLASH_COMMANDS, approvalAllowChoice, todoSummary, stripContext, chatTitle, lineMentions, rankFiles, toolSummary, toolFilePath, approvalSubjectText,
 };

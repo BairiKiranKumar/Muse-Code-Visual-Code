@@ -105,7 +105,7 @@ function Messages() {
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      <main ref={scroller} className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-3 py-3"
+      <main ref={scroller} className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain px-3 py-3"
         onScroll={() => {
           const el = scroller.current!;
           // Only scrolling up unpins: a layout change above the fold is not you leaving.
@@ -114,7 +114,7 @@ function Messages() {
           lastTop.current = el.scrollTop;
           setAway(!pinned.current);
         }}>
-        <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-3">
+        <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col gap-3">
           {transcript.length ? null : <EmptyState connecting={connecting} />}
           <div role="log" aria-label="Conversation" aria-live="off" className="flex flex-col gap-3">
             {transcript.map((entry) => (
@@ -140,7 +140,8 @@ function Messages() {
 
 function Todos() {
   const { todos } = useApp();
-  if (!todos.length) return null;
+  // Once everything is done the card leaves; the host adds a summary under the reply.
+  if (!todos.length || todos.every((t) => t.status === 'completed')) return null;
   const done = todos.filter((t) => t.status === 'completed').length;
   return (
     <div role="region" aria-label="Task list" className={cx(CARD, 'max-h-[22vh] shrink-0 gap-1.5 overflow-y-auto')}>
@@ -203,9 +204,9 @@ function App() {
       <Banners />
       {view ? <FullView view={view} /> : null}
       {/* The chat stays mounted behind a view, so half-written answers survive. */}
-      <div className={view ? 'hidden' : 'flex min-h-0 flex-1 flex-col'}>
+      <div className={view ? 'hidden' : 'flex min-h-0 flex-1 flex-col overflow-hidden'}>
         <Messages />
-        <footer className="relative z-20 shrink-0 px-2 pb-2">
+        <footer className="sticky bottom-0 z-20 shrink-0 bg-background-secondary-default px-2 pb-2">
           <div className="mx-auto flex w-full max-w-2xl flex-col gap-2">
             <Todos />
             <Prompts prompts={prompts} />

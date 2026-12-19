@@ -1,0 +1,28 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+
+const root = path.join(__dirname, '..');
+const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
+const manifest = JSON.parse(read('package.json'));
+
+test('activation stays lazy: the panel view activates the extension, not editor startup', () => {
+  assert.ok(manifest.activationEvents.includes('onView:museCode.chat'));
+  assert.ok(!manifest.activationEvents.includes('onStartupFinished'),
+    'activating on startup spawns the CLI and hook self-test before the user opens Muse');
+});
+
+test('new chat opens in an editor tab by default', () => {
+  const setting = manifest.contributes.configuration.properties['museCode.openNewChatInTab'];
+  assert.equal(setting.default, true);
+});
+
+test('chat layout: transcript scrolls, composer sticks to the bottom at any height', () => {
+  const css = read('webview/app/app.css');
+  assert.match(css, /100dvh/, 'root height must anchor to the viewport, not the host-sized body');
+  const main = read('webview/app/main.tsx');
+  assert.match(main, /overflow-y-auto overscroll-contain/, 'the transcript is the scrollable region');
+  assert.match(main, /footer className="sticky bottom-0/, 'the composer bar sticks to the bottom');
+});

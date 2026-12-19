@@ -131,7 +131,6 @@ function activate(context) {
   statusBar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 90);
   statusBar.command = 'museCode.openChat';
   updateStatusBar();
-  host.fetchCliUsage().then((u) => { if (u && !host.usage) host.setUsage(u); }).catch(() => {});
   const statusTimer = setInterval(() => updateStatusBar(), 60 * 1000);
 
   const command = (name, run) => vscode.commands.registerCommand(`museCode.${name}`, run);
@@ -186,8 +185,8 @@ function activate(context) {
     })
   );
 
-  // Refresh the hook's path to this editor's runtime before anything can run it.
-  if (host.consent === 'yes') host.setUpReview();
+  // No CLI spawns or hook setup here: the first chat sets up review and fetches
+  // usage once it connects, so opening the editor stays fast.
 }
 
 async function deactivate() {

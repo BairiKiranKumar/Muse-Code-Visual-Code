@@ -128,6 +128,8 @@ class ChatController {
     this.lastNotice = { text: '', at: 0 };
     this.webviewReady = false;
     this.childSessions = new Set();
+    this.todos = [];
+    this.todoSummarySent = '';
     this.history = { items: [], state: {} };
     this.pendingPrefill = opts.prefill || '';
     this.pendingImages = [];
@@ -279,7 +281,13 @@ class ChatController {
 
   /* ---------------- Session ---------------- */
 
-  approvalHandler = (request) => new Promise((resolve) => {
+  approvalHandler = (request) => {
+    // Edit automatically means no approve/reject cards: approve host requests as they arrive.
+    if (this.mode === 'accept') {
+      const allow = fmt.approvalAllowChoice(request.availableChoices);
+      if (allow) return Promise.resolve(allow);
+    }
+    return new Promise((resolve) => {
     const card = {
       approvalId: request.approvalId,
       toolName: request.toolName,
@@ -298,7 +306,21 @@ class ChatController {
     this.post({ type: 'approval', approval: card });
     this.updateBadge();
     this.alertHidden(`Muse needs permission: ${request.toolName}`);
-  });
+    });
+  };
+
+  /** Switching to Edit automatically settles cards already waiting, so nothing keeps asking. */
+  settlePendingForAccept() {
+    for (const [approvalId, pending] of [...this.approvals]) {
+      const allow = fmt.approvalAllowChoice(pending.card.choices);
+      if (!allow) continue;
+      this.approvals.delete(approvalId);
+      pending.resolve(allow);
+      this.post({ type: 'approvalResolved', approvalId, decision: 'allow' });
+    }
+    for (const review of [...this.reviews.values()]) review.finish({ decision: 'yes' });
+    this.updateBadge();
+  }
 
   alertHidden(text) {
     if (this.container && this.container.visible) return;
@@ -309,7 +331,9 @@ class ChatController {
     if (this.connecting) return this.connecting;
     if (this.session) return this.session;
     this.connecting = (async () => {
-      if (this.host.consent === 'yes' && this.host.reviewState !== 'on') await this.host.setUpReview();
+      // Hook setup (files, server, self-test) runs beside the connect, not
+      // before it, so the chat opens while it finishes in the background.
+      if (this.host.consent === 'yes' && this.host.reviewState !== 'on') this.host.setUpReview().catch(() => {});
       const client = await this.host.ensureClient(force);
       let session = null;
       if (this.sessionId) {
@@ -431,7 +455,8 @@ class ChatController {
       if (!saved && !this.history.state.name && first) this.autoTitle(first.displayText || first.text || '');
       const state = session.fold.sessionState;
       const todos = state.get('session/todoListChanged') || this.history.state.todoList;
-      this.post({ type: 'todos', items: (todos && todos.items) || [] });
+      this.todos = (todos && todos.items) || [];
+      this.post({ type: 'todos', items: this.todos });
       const ctx = state.get('session/contextUsage') || this.history.state.contextUsage;
       if (ctx) { this.contextUsage = ctx; this.post({ type: 'contextUsage', row: fmt.contextRow(ctx) }); }
       const tokens = state.get('session/tokenUsage');
@@ -452,6 +477,8 @@ class ChatController {
     this.cancelPending();
     this.session = null;
     this.running = false;
+    this.todos = [];
+    this.todoSummarySent = '';
     this.postStatus();
   }
 
@@ -510,6 +537,7 @@ class ChatController {
     try {
       await this.applyMode();
       this.saveMode();
+      if (mode === 'accept') this.settlePendingForAccept();
     } catch (err) {
       this.mode = previous;
       this.notice(`Could not switch mode: ${err.message}`, true);
@@ -573,7 +601,11 @@ class ChatController {
         this.post({ type: 'contextUsage', row: fmt.contextRow(params) });
         if (this.host.onUsage) this.host.onUsage();
         break;
-      case 'session/todoListChanged': this.post({ type: 'todos', items: params.items || [] }); break;
+      case 'session/todoListChanged':
+        this.todos = params.items || [];
+        if (!fmt.todoSummary(this.todos)) this.todoSummarySent = '';
+        this.post({ type: 'todos', items: this.todos });
+        break;
       case 'session/modelChanged': case 'session/reasoningEffortChanged':
         this.post({ type: 'sessionSetting', method, params });
         if (method === 'session/modelChanged') this.refreshModels().catch(() => {});
@@ -609,6 +641,12 @@ class ChatController {
     }
     this.postStatus();
     this.post({ type: 'turnEnded', planReady: this.effectiveMode() === 'plan' && !interrupted && !failed && !this.stopped });
+    // A finished list leaves the composer and lands as a summary under the reply.
+    const summary = !failed && !interrupted ? fmt.todoSummary(this.todos) : '';
+    if (summary && this.todoSummarySent !== summary) {
+      this.todoSummarySent = summary;
+      this.notice(summary);
+    }
     this.stopped = false;
     this.refreshUsage().catch(() => {});
     this.refreshTasks().catch(() => {});
@@ -747,6 +785,7 @@ class ChatController {
       this.mode = 'accept';
       this.saveMode();
       this.postStatus();
+      this.settlePendingForAccept();
     }
     review.finish({ decision: decision === 'no' ? 'no' : 'yes', feedback: String(feedback || '').trim() });
   }
@@ -893,7 +932,7 @@ class ChatController {
     try {
       switch (name) {
         case 'compact': await this.compact(); break;
-        case 'clear': case 'new': await this.newSession(); break;
+        case 'clear': case 'new': await this.newChat(); break;
         case 'model': if (args) await this.setModel(args); else this.post({ type: 'focusModel' }); break;
         case 'effort': if (args) await this.setEffort(args); else this.post({ type: 'focusModel' }); break;
         case 'approval': this.post({ type: 'focusMode' }); break;
@@ -929,10 +968,18 @@ class ChatController {
     this.notice(result && result.outcome === 'noop' ? 'Nothing to compact yet.' : 'Compacting context…');
   }
 
+  /** New Chat opens a fresh editor tab, unless the user opted to reuse this one. */
+  async newChat() {
+    if (config().get('openNewChatInTab') && this.host.openTab) { await this.host.openTab(); return; }
+    await this.newSession();
+  }
+
   async newSession() {
     await this.stopIfRunning();
     if (this.eventsAbort) this.eventsAbort.abort();
     this.cancelPending();
+    this.todos = [];
+    this.todoSummarySent = '';
     this.sessionId = '';
     this.session = null;
     this.title = '';
@@ -1262,10 +1309,7 @@ class ChatController {
         break;
       case 'send': await this.send(msg); break;
       case 'stop': await this.stop(); break;
-      case 'newSession':
-        if (config().get('openNewChatInTab')) await this.host.openTab();
-        else await this.newSession();
-        break;
+      case 'newSession': await this.newChat(); break;
       case 'openInTab': await this.host.openTab(); break;
       case 'setMode': await this.setMode(msg.mode); break;
       case 'reviewDecision': await this.decide(msg.reviewId, msg.decision, msg.feedback); break;

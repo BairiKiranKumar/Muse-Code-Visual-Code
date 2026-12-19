@@ -21,8 +21,7 @@
     "coding agent"
   ],
   "activationEvents": [
-    "onView:museCode.chat",
-    "onStartupFinished"
+    "onView:museCode.chat"
   ],
   "main": "./extension.js",
   "contributes": {
@@ -284,7 +283,7 @@
         },
         "museCode.openNewChatInTab": {
           "type": "boolean",
-          "default": false,
+          "default": true,
           "description": "Open New Chat in an editor tab instead of replacing the current chat."
         },
         "museCode.defaultMode": {

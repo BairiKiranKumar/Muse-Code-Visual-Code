@@ -29,12 +29,17 @@
 }
 
 /* VS Code adds its own body padding, colours and font; BoardUI's replace them. */
+/* The viewport height anchors the layout even when the host (e.g. Antigravity)
+   does not size the webview body, so the transcript scrolls and the composer
+   stays at the bottom at any panel height. */
 html,
 body {
   height: 100%;
   overflow: hidden;
 }
 body {
+  height: 100vh;
+  height: 100dvh;
   margin: 0;
   padding: 0;
   font-family: var(--font-sans);
@@ -46,6 +51,7 @@ body {
   display: flex;
   flex-direction: column;
   height: 100%;
+  min-height: 0;
 }
 
 /* Long blocks fade out until opened. */

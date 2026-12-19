@@ -22,7 +22,7 @@ import { IconButton, QUIET, SHRINK, type Icon } from './ui';
 
 export const MODES: { id: string; icon: Icon; name: string; desc: string }[] = [
   { id: 'ask', icon: RiHand, name: 'Ask before edits', desc: 'Shows each file edit and waits for you.' },
-  { id: 'accept', icon: RiCodeSSlashLine, name: 'Edit automatically', desc: 'Edits files without asking first.' },
+  { id: 'accept', icon: RiCodeSSlashLine, name: 'Edit automatically', desc: 'Edits and runs tools without asking first.' },
   { id: 'plan', icon: RiListCheck3, name: 'Plan mode', desc: 'Read-only. Proposes a plan before any change.' },
   { id: 'auto', icon: RiFlashlightLine, name: 'Auto mode', desc: 'Edits without asking; an AI reviewer decides most permissions.' },
 ];

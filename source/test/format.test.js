@@ -76,6 +76,33 @@ test('parseCliUsage parses muse usage --json allowance', () => {
   assert.equal(fmt.parseCliUsage('{"allowance":null}'), null);
 });
 
+test('approvalAllowChoice picks the approving choice, never a refusal', () => {
+  const choices = [
+    { choiceId: 'deny', decision: 'deny' },
+    { choiceId: 'allow', decision: 'allow' },
+    { choiceId: 'abort', decision: 'abort' },
+  ];
+  assert.deepEqual(fmt.approvalAllowChoice(choices), { choiceId: 'allow' });
+  assert.deepEqual(fmt.approvalAllowChoice([{ choiceId: 'yes', decision: 'approve' }]), { choiceId: 'yes' });
+  assert.equal(fmt.approvalAllowChoice([{ choiceId: 'deny', decision: 'reject' }]), null);
+  assert.equal(fmt.approvalAllowChoice([]), null);
+  assert.equal(fmt.approvalAllowChoice(null), null);
+  assert.equal(fmt.approvalAllowChoice([{ decision: 'allow' }]), null); // no id: cannot answer with it
+});
+
+test('todoSummary only summarises a fully completed list', () => {
+  const done = [
+    { text: 'Fix scroll', status: 'completed' },
+    { text: 'Add tests', status: 'completed' },
+  ];
+  assert.equal(fmt.todoSummary(done), 'All 2 tasks done: Fix scroll · Add tests');
+  assert.equal(fmt.todoSummary([{ text: 'Fix scroll', status: 'inProgress' }]), '');
+  assert.equal(fmt.todoSummary([{ text: 'Fix scroll', status: 'pending' }]), '');
+  assert.equal(fmt.todoSummary([]), '');
+  assert.equal(fmt.todoSummary(null), '');
+  assert.equal(fmt.todoSummary([{ status: 'completed' }]), 'All 1 tasks done.');
+});
+
 test('chat title: first line only, without markdown marks', () => {
   assert.equal(fmt.chatTitle('## Fix **the** `session_id` bug in [auth](src/auth.js)\nmore'), 'Fix the session_id bug in auth');
   assert.equal(fmt.chatTitle('<ide_context>x</ide_context>\n- list the files'), 'list the files');

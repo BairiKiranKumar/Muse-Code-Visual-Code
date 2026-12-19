@@ -284,6 +284,8 @@ class HostManager {
       this.client = client;
       this.lastConnectFailure = 0;
       this.broadcastEnv();
+      // Usage limits load lazily now that a host is up, not during activation.
+      if (!this.usage) this.fetchCliUsage().then((u) => { if (u && !this.usage) this.setUsage(u); }).catch(() => {});
       return client;
     })();
     try { return await this.spawning; }
