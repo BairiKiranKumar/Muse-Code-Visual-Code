@@ -213,7 +213,22 @@ async function onMessage(msg) {
       case 'removeQueued': this.removeQueued(msg.id); break;
       case 'retrySend': await this.retrySend(msg.id); break;
       case 'shellGateDecision': await this.shellGateDecision(msg.gateId, msg.decision, msg.remember); break;
-      case 'transcriptAction': if (msg.actionId === 'openHistory') await this.showHistory(); break;
+      case 'transcriptAction':
+        if (msg.actionId === 'openHistory') await this.showHistory();
+        else if (msg.actionId === 'retryTurn') {
+          const users = this.allItems().filter((i) => i.kind === 'userMessage');
+          const last = users[users.length - 1];
+          if (last && last.text) await this.send({ text: last.text });
+        } else if (msg.actionId === 'reviewTurn' && msg.turnId) {
+          const users = this.allItems().filter((i) => i.kind === 'userMessage' && i.turnId === msg.turnId);
+          const item = users[users.length - 1];
+          if (item) await this.openEditDiffForTurn(msg.turnId).catch((err) => this.notice(err.message, true));
+        } else if (msg.actionId === 'rewindTurn' && msg.turnId) {
+          const users = this.allItems().filter((i) => i.kind === 'userMessage' && i.turnId === msg.turnId);
+          const item = users[users.length - 1];
+          if (item) await this.rewind(item.itemId);
+        }
+        break;
       case 'reviewDecision': await this.decide(msg.reviewId, msg.decision, msg.feedback); break;
       case 'showDiff': await this.showDiff(msg.reviewId); break;
       case 'editDiff': await this.openEditDiff(msg.callId); break;

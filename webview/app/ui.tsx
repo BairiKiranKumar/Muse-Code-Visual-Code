@@ -9,7 +9,7 @@ import { Spinner } from '@/components/base/spinner/spinner';
 import { Tooltip, TooltipTrigger } from '@/components/base/tooltip/tooltip';
 import { cx } from '@/utils/cx';
 import { statusKind, statusWord } from './format';
-import { announce, send } from './host';
+import { pushToast, send } from './host';
 
 export type Icon = ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
 
@@ -91,7 +91,7 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
   const [copied, setCopied] = useState(false);
   const copy = () => navigator.clipboard?.writeText(code).then(() => {
     setCopied(true);
-    announce('Copied');
+    pushToast('Copied');
     setTimeout(() => setCopied(false), 1200);
   }).catch(() => {});
   return (

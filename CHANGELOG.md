@@ -59,3 +59,6 @@ Lanes still add lines below this summary. Foundation work (F0–F7) is listed un
 - D-7: WCAG-oriented panel a11y, approval focus guard (B5), screen-reader announcements, NVDA checklist doc (6.6).
 - D-8: Responsive layout checks and screenshots at 6.7 sizes; model picker moves into + menu below 340 px.
 - D-9: About view in More menu with identity.json content and extension-gated external links (section 7).
+- D-3: Connection gates, usage view states, toasts, trust/mode/shell cards, 150 ms skeletons; Playwright screenshots under `test/integration/panel/screenshots/states/`.
+- D-5: Composer queue UI, draft persistence, prompt recall, paste chip, drag-and-drop images, IME-safe Enter; `test/integration/panel/composer.test.js`.
+- D-6: Turn summary and transcript lines with actions, tool-row layout, scroll/selection during streaming; syntax highlighting omitted to stay under package size; `test/integration/panel/transcript.test.js`.

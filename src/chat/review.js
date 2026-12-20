@@ -180,6 +180,12 @@ async function openEditDiff(callId) {
   
 }
 
+async function openEditDiffForTurn(turnId) {
+  const call = this.allItems().find((i) => i.kind === 'toolCall' && i.turnId === turnId && i.hasDiff);
+  if (!call) { this.notice('No file edits to review in this turn.'); return; }
+  await openEditDiff.call(this, call.callId);
+}
+
 module.exports = {
   reviewEdit,
   reviewOne,
@@ -191,4 +197,5 @@ module.exports = {
   withCheckpoint,
   checkWrite,
   openEditDiff,
+  openEditDiffForTurn,
 };

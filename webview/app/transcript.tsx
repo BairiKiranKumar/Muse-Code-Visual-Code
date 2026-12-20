@@ -73,21 +73,22 @@ function ToolCall({ item, streamed }: { item: any; streamed: string }) {
   const added = item.patchSummary ? item.patchSummary.added : diff?.added.length;
   const removed = item.patchSummary ? item.patchSummary.removed : diff?.removed.length;
 
-  return (
-    <div className="flex w-full min-w-0 flex-col items-start gap-1.5">
-      <div className="flex w-full min-w-0 items-center gap-1.5">
-        <StatusIcon status={item.status} />
-        <ToolIcon className="size-4 shrink-0 text-foreground-icon-secondary" aria-hidden />
-        <span className="shrink-0 text-body-medium text-text-primary">{name}</span>
-        {item.filePath ? (
-          <button type="button" title={`Open ${item.filePath}`} onClick={() => send('openFile', { filePath: item.filePath })}
-            className="min-w-0 cursor-pointer truncate rounded-sm font-mono text-caption-1-regular text-text-secondary outline-none hover:text-text-primary hover:underline focus-visible:ring-2 focus-visible:ring-border-focus-ring">
-            {fileName(item.filePath)}
-          </button>
-        ) : <span title={target} className="min-w-0 truncate font-mono text-caption-1-regular text-text-secondary">{target}</span>}
-      </div>
+  const summary = (
+    <span className="flex min-w-0 items-center gap-1.5">
+      <StatusIcon status={item.status} />
+      <ToolIcon className="size-4 shrink-0 text-foreground-icon-secondary" aria-hidden />
+      <span className="shrink-0 text-body-medium text-text-primary">{name}</span>
+      {item.filePath ? (
+        <button type="button" title={`Open ${item.filePath}`} onClick={() => send('openFile', { filePath: item.filePath })}
+          className="min-w-0 cursor-pointer truncate rounded-sm font-mono text-caption-1-regular text-text-secondary outline-none hover:text-text-primary hover:underline focus-visible:ring-2 focus-visible:ring-border-focus-ring">
+          {fileName(item.filePath)}
+        </button>
+      ) : <span title={target} className="min-w-0 truncate font-mono text-caption-1-regular text-text-secondary">{target}</span>}
+      {failed ? <span className="text-caption-1-regular text-text-error-primary">Failed</span> : null}
+    </span>
+  );
 
-      {diff ? (
+  const body = diff ? (
         <>
           <div className="flex flex-wrap items-center gap-2 text-body-2-regular text-text-secondary">
             <span>{failed ? 'Not applied' : name === 'Write' ? plural(added, 'line') : `Added ${plural(added, 'line')}${removed ? `, removed ${plural(removed, 'line')}` : ''}`}</span>
@@ -117,8 +118,21 @@ function ToolCall({ item, streamed }: { item: any; streamed: string }) {
           ) : null}
           {links.length ? <div className="flex flex-wrap gap-2">{links}</div> : null}
         </>
-      )}
-      {failed ? <ErrorLine>{failed}</ErrorLine> : null}
+      );
+
+  if (failed) {
+    return (
+      <div className="flex w-full min-w-0 flex-col items-start gap-1.5">
+        {summary}
+        {body}
+        <ErrorLine>{failed}</ErrorLine>
+      </div>
+    );
+  }
+  const hasBody = Boolean(diff || isRun || input || output);
+  return (
+    <div className="flex w-full min-w-0 flex-col items-start gap-1.5">
+      {hasBody ? <Disclosure title={summary}>{body}</Disclosure> : summary}
     </div>
   );
 }
@@ -234,6 +248,15 @@ function ItemBody({ entry, sub }: { entry: Extract<Entry, { type: 'item' }>; sub
     case 'hookRun':
       // Hooks that worked are noise; a failed one means an edit may not have been reviewed.
       return /fail|error/i.test(item.status || '') ? <ErrorLine>A Muse hook failed ({item.event || item.label || ''}). {item.reason || ''}</ErrorLine> : null;
+    case 'system':
+      return (
+        <div className={CARD}>
+          <p className="text-body-2-regular break-words text-text-secondary">{item.text}</p>
+          {(item.actions || []).map((a: any) => (
+            <Button key={a.id} size="xs" variant="secondary" onClick={() => send('transcriptAction', { actionId: a.id })}>{a.label}</Button>
+          ))}
+        </div>
+      );
     default: {
       const text = item.fallbackText || item.text || item.message || '';
       return text ? <p className="text-body-2-regular break-words text-text-secondary">{text}</p> : null;
@@ -249,6 +272,32 @@ export const TranscriptEntry = memo(function TranscriptEntry({ entry, sub }: { e
         <ItemBody entry={entry} sub={sub} />
         {item.kind === 'toolCall' ? null : <span className="sr-only">{item.status ? statusWord(item.status) : ''}</span>}
       </article>
+    );
+  }
+  if (entry.type === 'transcriptLine') {
+    return (
+      <div className={CARD}>
+        <p className="text-body-2-regular break-words text-text-secondary">{entry.text}</p>
+        {entry.actions?.length ? (
+          <div className="flex flex-wrap gap-2">
+            {entry.actions.map((a) => (
+              <Button key={a.id} size="xs" variant="secondary" onClick={() => send('transcriptAction', { actionId: a.id, turnId: (entry as any).turnId })}>{a.label}</Button>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+  if (entry.type === 'turnSummary') {
+    return (
+      <div className={CARD}>
+        <p className="text-body-medium text-text-primary">{entry.text}</p>
+        {entry.shellWarning ? <p className="text-caption-1-regular text-text-secondary">A shell command may have changed files that cannot be restored.</p> : null}
+        <div className="flex flex-wrap gap-2">
+          {entry.reviewAction ? <Button size="xs" variant="secondary" onClick={() => send('transcriptAction', { actionId: 'reviewTurn', turnId: entry.turnId })}>Review changes</Button> : null}
+          {entry.rewindAction ? <Button size="xs" variant="secondary" onClick={() => send('transcriptAction', { actionId: 'rewindTurn', turnId: entry.turnId })}>Rewind</Button> : null}
+        </div>
+      </div>
     );
   }
   if (entry.type === 'notice') {
