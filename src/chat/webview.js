@@ -6,6 +6,7 @@ const { WRITE_TOOLS, targetPath, propose, lineStats, callKey } = require('../rev
 const { hashOf } = require('../security/checkpoints');
 const { config, workspaceRoot, folderOf } = require('../host/config');
 const { renderHtml } = require('../panel/webview');
+const { parsePanelMessage, parseExtensionMessage } = require('../shared/protocol-validate');
 const {
   PROFILES, IMAGE_TYPES, FILE_EXCLUDE, virtualDocs, virtualUri, cap, sanitizeItem, parseArgs, readBytes,
   relative, resolveInWorkspace, ideContext,
@@ -20,7 +21,9 @@ function attachWebview(webview, container) {
       localResourceRoots: [vscode.Uri.joinPath(this.context.extensionUri, 'media')],
     };
     webview.html = renderHtml(this.context, webview, this.isTab);
-    webview.onDidReceiveMessage(async (msg) => {
+    webview.onDidReceiveMessage(async (raw) => {
+      const msg = parsePanelMessage(raw, (text) => this.host.output.appendLine(text));
+      if (!msg) return;
       this.host.active = this;
       try { await this.onMessage(msg); }
       catch (err) { this.notice(err.message, true); }
@@ -37,7 +40,10 @@ function dispose() {
   
 }
 
-function post(message) { if (this.webview) this.webview.postMessage(message); 
+function post(message) {
+  const out = parseExtensionMessage(message, (text) => this.host.output.appendLine(text));
+  if (!out || !this.webview) return;
+  this.webview.postMessage(out); 
 }
 
 function notice(text, isError) {

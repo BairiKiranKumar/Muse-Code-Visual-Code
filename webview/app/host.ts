@@ -2,6 +2,7 @@
  * Everything shown comes from the host; nothing is invented. */
 import { useSyncExternalStore } from 'react';
 import { EFFORTS } from './format';
+import { parseExtensionMessage } from '../../src/shared/protocol-validate.js';
 
 declare function acquireVsCodeApi(): { postMessage(message: unknown): void };
 const vscode = acquireVsCodeApi();
@@ -342,8 +343,9 @@ export const effortName = (e: string) => EFFORTS[e] || e || '';
 
 export function connect() {
   window.addEventListener('message', (event) => {
-    const message = event.data;
-    if (message && ON[message.type]) ON[message.type](message);
+    const message = parseExtensionMessage(event.data, (text: string) => console.warn(text));
+    if (!message || !ON[message.type]) return;
+    ON[message.type](message);
   });
   send('ready');
 }
