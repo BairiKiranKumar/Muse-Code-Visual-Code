@@ -1,4 +1,4 @@
-# Release plan: Muse Code for VS Code, version 3.0.0
+# Release plan: Muse Code for VS Code, version 1.0.0
 
 Written 2026-12-20 against commit `9c621f5`. Owner: Kiran Kumar Bairi.
 
@@ -39,6 +39,7 @@ Answered by the owner on 2026-12-20. Agents: put the identity values in `src/sha
 | D5 | Make the GitHub repository public | Yes, by the owner, when development is complete and REL-5 has passed. It must be public before publishing, because the listing says "open source" and links to it |
 | D6 | "Edit automatically" | Works as in Claude Code: file edits are written without asking, and everything else that needs approval still asks. This reverses part of commit `36b32d1`; approving everything is Auto's job |
 | D7 | Panel colours follow the user's VS Code theme, keeping BoardUI's shapes and spacing | Not answered. Go ahead with yes |
+| D8 | Version number | `1.0.0`, the first public release by the owner. Earlier 1.x and 2.0.0 builds were private and are not mentioned in public material. The changelog starts at 1.0.0 |
 
 GitHub profile: `https://github.com/BairiKiranKumar`.
 
@@ -65,7 +66,7 @@ GitHub profile: `https://github.com/BairiKiranKumar`.
 | A hook that crashes or times out lets the edit through | PLAN.md | The hook script must keep failing closed |
 | Muse rewinds conversations, not files | PLAN.md | File rewind stays our feature |
 
-### 3.2 Defects found in 2.0.0
+### 3.2 Defects found in the private 2.0.0 build
 
 | ID | Severity | Defect | Evidence |
 | --- | --- | --- | --- |
@@ -136,7 +137,7 @@ Rules:
 7. `Shift+Tab` order: Ask, Edit automatically, Plan, then Auto once confirmed.
 8. "Yes, and don't ask again in this chat" on an edit card switches to Edit automatically.
 
-`:unrestricted` (no sandbox at all) is not offered in 3.0.
+`:unrestricted` (no sandbox at all) is not offered in 1.0.
 
 ### Verify before building
 
@@ -399,7 +400,7 @@ Nothing else starts until this is merged.
 
 ### Phase 2: closing the gaps
 
-Start when Phase 1 is merged. Each item ships only if it works fully; otherwise it moves to 3.1.
+Start when Phase 1 is merged. Each item ships only if it works fully; otherwise it moves to 1.1.
 
 | ID | Task | Source |
 | --- | --- | --- |
@@ -422,7 +423,7 @@ Start when Phase 1 is merged. Each item ships only if it works fully; otherwise 
 | REL-5 | Check the repository before it goes public: secrets, personal paths, licences, the commit email in history | Agent, then owner |
 | REL-6 | Release check script: fails on a missing identity value, a leftover `muse-local`, a private repository, a version or changelog mismatch, missing notices, unexpected files in the package, or size over the limit | Agent |
 | REL-7 | Publishing workflow: Marketplace through Trusted Publishing (`vsce publish --oidc`, vsce 4 or later, Node 22 or later), because global tokens retire on 2027-01-27. Open VSX as well, since many VS Code-based editors install from there | Agent writes it, owner runs it |
-| REL-8 | Publish as a pre-release first, then 3.0.0 after a week without a high-severity issue | Owner |
+| REL-8 | Publish as a pre-release first, then 1.0.0 after a week without a high-severity issue | Owner |
 
 ### Order
 
