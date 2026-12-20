@@ -54,7 +54,45 @@ async function reviewOne(payload, signal) {
   
 }
 
-function askReview({ tool, input, target, before, proposal }, signal) { tool, input, target, before, proposal 
+function askReview({ tool, input, target, before, proposal }, signal) {
+  this.reviewSeq += 1;
+  const reviewId = `${Date.now().toString(36)}-${this.reviewSeq}`;
+  const file = target ? relative(target) : tool;
+  const oldText = proposal.ok ? (before === null ? '' : before.toString('utf8')) : String(input.find || '');
+  const newText = proposal.ok ? proposal.after : String(input.replace || input.content || '');
+  const left = virtualUri(reviewId, 'current', file, oldText);
+  const right = virtualUri(reviewId, 'proposed', file, newText);
+  const card = {
+    reviewId,
+    file,
+    isNew: before === null,
+    note: proposal.note,
+    ...lineStats(oldText, newText),
+  };
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (answer) => {
+      if (done) return;
+      done = true;
+      this.reviews.delete(reviewId);
+      this.closeDiff(right);
+      virtualDocs.delete(left.path);
+      virtualDocs.delete(right.path);
+      this.post({
+        type: 'reviewResolved',
+        reviewId,
+        outcome: answer.cancelled ? 'cancelled' : answer.decision === 'no' ? 'rejected' : 'accepted',
+      });
+      this.updateBadge();
+      resolve(answer);
+    };
+    this.reviews.set(reviewId, { finish, card, left, right });
+    signal.addEventListener('abort', () => finish({ decision: 'no', cancelled: true }), { once: true });
+    this.post({ type: 'review', review: card });
+    this.updateBadge();
+    if (config().get('openDiffOnReview')) this.showDiff(reviewId).catch((err) => this.host.output.appendLine(err.message));
+    this.alertHidden(`Muse wants to edit ${file}`);
+  });
 }
 
 async function showDiff(reviewId) {
@@ -77,11 +115,7 @@ async function decide(reviewId, decision, feedback) {
     const review = this.reviews.get(reviewId);
     if (!review) return;
     if (decision === 'always') {
-      this.allowEdits = true;
-      this.mode = 'accept';
-      this.saveMode();
-      this.postStatus();
-      this.settlePendingForAccept();
+      this.setMode('accept').catch((err) => this.notice(err.message, true));
     }
     review.finish({ decision: decision === 'no' ? 'no' : 'yes', feedback: String(feedback || '').trim() });
   
@@ -90,6 +124,12 @@ async function decide(reviewId, decision, feedback) {
 function cancelPending() {
     for (const review of [...this.reviews.values()]) review.finish({ decision: 'no', cancelled: true });
     this.approvals.clear();
+    if (this.shellGates) {
+      for (const pending of [...this.shellGates.values()]) {
+        pending.finish({ decision: 'deny', reason: 'Cancelled.' });
+      }
+      this.shellGates.clear();
+    }
     this.updateBadge();
   
 }

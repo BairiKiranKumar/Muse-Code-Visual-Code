@@ -65,7 +65,11 @@ function postStatus(extra) {
       connected: Boolean(this.session),
       sessionId: this.sessionId,
       title: this.title,
-      mode: this.effectiveMode(),
+      mode: this.confirmedMode || this.effectiveMode(),
+      selectedMode: this.mode,
+      modeBusy: Boolean(this.modeBusy),
+      autoConfirmed: Boolean(this.context.globalState.get('museCode.autoConfirmed')),
+      modeDescriptions: require('../shared/permission-modes').MODE_DESCRIPTIONS,
       activeFile: inWorkspace ? relative(editor.document.uri) : '',
       selectedLines: selection,
       includeContext: Boolean(config().get('includeEditorContext')),
@@ -118,7 +122,7 @@ function flushPrefill() {
 }
 
 function updateBadge() {
-    const waiting = this.reviews.size + this.approvals.size;
+    const waiting = this.reviews.size + this.approvals.size + this.shellGates.size;
     if (!this.container) return;
     if (this.isTab) {
       const base = this.title ? this.title.slice(0, 28) : 'Muse Code';
@@ -183,6 +187,13 @@ async function onMessage(msg) {
       case 'newSession': await this.newChat(); break;
       case 'openInTab': await this.host.openTab(); break;
       case 'setMode': await this.setMode(msg.mode); break;
+      case 'confirmAuto': await this.confirmAuto(); break;
+      case 'modeCardAction': await this.modeCardAction(msg.actionId); break;
+      case 'editQueued': this.editQueued(msg.id, msg.text); break;
+      case 'removeQueued': this.removeQueued(msg.id); break;
+      case 'retrySend': await this.retrySend(msg.id); break;
+      case 'shellGateDecision': await this.shellGateDecision(msg.gateId, msg.decision, msg.remember); break;
+      case 'transcriptAction': if (msg.actionId === 'openHistory') await this.showHistory(); break;
       case 'reviewDecision': await this.decide(msg.reviewId, msg.decision, msg.feedback); break;
       case 'showDiff': await this.showDiff(msg.reviewId); break;
       case 'editDiff': await this.openEditDiff(msg.callId); break;

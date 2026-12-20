@@ -6,6 +6,8 @@ const events = require('./events');
 const review = require('./review');
 const messages = require('./messages');
 const rewind = require('./rewind');
+const turnSummary = require('./turn-summary');
+const shellGate = require('./shell-gate');
 const history = require('./history');
 const attachments = require('./attachments');
 const webview = require('./webview');
@@ -48,6 +50,12 @@ class ChatController {
     this.reviewed = new Map();
     this.checkedCalls = new Set();
     this.files = { at: 0, list: [] };
+    this.confirmedMode = this.mode;
+    this.hostMode = null;
+    this.modeBusy = false;
+    this.shellGates = new Map();
+    this.messageQueue = [];
+    this.turnHadShell = false;
     this.approvalHandler = modesApi.approvalHandler.bind(this);
     host.register(this);
   }
@@ -62,6 +70,8 @@ Object.assign(
   review,
   messages,
   rewind,
+  turnSummary,
+  shellGate,
   history,
   attachments,
   webview,

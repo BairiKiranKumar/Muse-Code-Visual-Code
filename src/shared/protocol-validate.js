@@ -8,6 +8,8 @@ const PANEL_TYPES = new Set([
   'openTerminal', 'checkSetup', 'installCli', 'login', 'recheck', 'toggleContext', 'approvalChoice',
   'answerQuestion', 'subagentControl', 'taskStop', 'attachFile', 'attachImage', 'pasteImage', 'removeImage',
   'openFile', 'viewPatch', 'viewOutput', 'openSettings', 'openExternal',
+  'confirmAuto', 'modeCardAction', 'editQueued', 'removeQueued', 'retrySend', 'shellGateDecision',
+  'transcriptAction',
 ]);
 
 const EXTENSION_TYPES = new Set([
@@ -15,7 +17,8 @@ const EXTENSION_TYPES = new Set([
   'approvalResolved', 'review', 'reviewResolved', 'unreviewed', 'question', 'questionSettled', 'turnEnded',
   'usage', 'contextUsage', 'tokenUsage', 'todos', 'models', 'sessionSetting', 'skills', 'tasks', 'history',
   'showPanel', 'focusModel', 'focusMode', 'focusRewind', 'focusComposer', 'fileSuggestions', 'images',
-  'insertText', 'prefill', 'notice', 'setupCard',
+  'insertText', 'prefill', 'notice', 'setupCard', 'autoConfirm', 'modeCard', 'composerQueue',
+  'turnSummary', 'transcriptLine', 'shellGate',
 ]);
 
 function isRecord(v) {
