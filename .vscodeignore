@@ -12,5 +12,7 @@ package-lock.json
 .vscode/**
 *.vsix
 INSTALL.md
-.github/**media/screenshots/**
+.github/**
+media/screenshots/**
+**/*.map
 media/icon.svg
