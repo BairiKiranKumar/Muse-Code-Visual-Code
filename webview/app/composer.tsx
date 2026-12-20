@@ -1,5 +1,5 @@
 /* The message box, its suggestions and the toolbar under it. */
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import {
   RiAddLine, RiArrowDownSLine, RiArrowUpLine, RiAtLine, RiAttachment2, RiCheckLine, RiCodeSSlashLine, RiEyeLine, RiEyeOffLine,
   RiFlashlightLine, RiHand, RiImageAddLine, RiListCheck3, RiSlashCommands2, RiStopFill, RiCloseLine,
@@ -10,6 +10,7 @@ import { DropdownDivider, DropdownGroup, DropdownItem } from '@/components/base/
 import { MENU_ITEM, MENU_ITEM_ACTIVE, MENU_ITEM_COMPACT, MENU_POPOVER_COMPACT, MENU_POPOVER_SURFACE } from '@/components/base/dropdown/menu-styles';
 import { Kbd } from '@/components/base/kbd/kbd';
 import { SegmentedControl, SegmentedControlItem } from '@/components/base/segmented-control/segmented-control';
+import { Spinner } from '@/components/base/spinner/spinner';
 import { TextareaBase } from '@/components/base/textarea/textarea';
 import { cx } from '@/utils/cx';
 import { fmtNum, plural } from './format';
@@ -59,17 +60,24 @@ function Suggestions() {
 }
 
 function ModeMenu() {
-  const { mode, reviewOn, restricted } = useApp();
-  const current = MODES.find((m) => m.id === mode) || MODES[0];
+  const { selectedMode, mode, reviewOn, restricted, modeBusy, modeDescriptions, autoConfirmed } = useApp();
+  const shown = selectedMode || mode;
+  const current = MODES.find((m) => m.id === shown) || MODES[0];
+  const modes = autoConfirmed ? MODES : MODES.filter((m) => m.id !== 'auto');
   return (
     <Menu name="mode" label={`Permission mode: ${current.name}`} title="Permission mode (Shift+Tab)" placement="top end" popoverClassName="w-[300px]"
       wrapperClassName="shrink-0" className="max-[340px]:w-8 max-[340px]:p-0"
-      trigger={<><current.icon className="size-4 shrink-0" aria-hidden /><span className="truncate max-[340px]:hidden">{current.name}</span></>}>
+      trigger={<>
+        {modeBusy ? <Spinner size="xs" className="size-4 shrink-0" aria-hidden /> : <current.icon className="size-4 shrink-0" aria-hidden />}
+        <span className="truncate max-[340px]:hidden">{current.name}</span>
+      </>}>
       <p className="flex items-center justify-between gap-2 px-2 py-1 text-caption-1-medium text-text-secondary"><span>Mode</span><Kbd>Shift+Tab</Kbd></p>
-      {MODES.map((m) => (
-        <DropdownItem key={m.id} selected={m.id === mode} disabled={restricted && m.id !== 'plan'}
+      {modes.map((m) => (
+        <DropdownItem key={m.id} selected={m.id === shown} disabled={(restricted && m.id !== 'plan') || modeBusy}
           onSelect={() => { set({ menu: '' }); send('setMode', { mode: m.id }); }}>
-          <Row icon={m.icon} name={m.name} desc={m.id === 'ask' && !reviewOn ? 'Turns on edit review first.' : m.desc} selected={m.id === mode} />
+          <Row icon={m.icon} name={m.name}
+            desc={modeDescriptions[m.id] || (m.id === 'ask' && !reviewOn ? 'Turns on edit review first.' : m.desc)}
+            selected={m.id === shown} />
         </DropdownItem>
       ))}
       <DropdownDivider />
@@ -114,9 +122,41 @@ function ModelMenu() {
   );
 }
 
-export function Composer() {
-  const { draft, images, suggest, running, mode, activeFile, selectedLines, includeContext, context } = useApp();
-  const typed = Boolean(draft.trim());
+function QueueList() {
+  const { composerQueue } = useApp();
+  if (!composerQueue.length) return null;
+  return (
+    <ul className="flex max-h-[28vh] flex-col gap-1 overflow-y-auto" aria-label="Queued messages">
+      {composerQueue.map((q) => (
+        <li key={q.id} className="flex flex-wrap items-start gap-2 rounded-xl border border-border-button-default bg-background-primary-default px-2 py-1.5">
+          <span className="min-w-0 flex-1 text-body-2-regular break-words text-text-primary">{q.text}</span>
+          {q.statusLabel ? <span className="text-caption-1-regular text-text-tertiary">{q.statusLabel}</span> : null}
+          {q.status === 'failed' ? (
+            <Button size="xs" variant="secondary" onClick={() => send('retrySend', { id: q.id })}>Retry</Button>
+          ) : (
+            <>
+              <Button size="xs" variant="secondary" onClick={() => {
+                const next = window.prompt('Edit queued message', q.text);
+                if (next != null) send('editQueued', { id: q.id, text: next });
+              }}>Edit</Button>
+              <Button size="xs" variant="secondary" onClick={() => send('removeQueued', { id: q.id })}>Remove</Button>
+            </>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const LARGE_PASTE_CHARS = 2000;
+const LARGE_PASTE_LINES = 40;
+
+export function Composer({ dimmed }: { dimmed?: boolean }) {
+  const {
+    draft, images, pasteAttachments, suggest, running, mode, activeFile, selectedLines, includeContext, context, promptHistory,
+  } = useApp();
+  const histAt = useRef(-1);
+  const typed = Boolean(draft.trim() || pasteAttachments.length);
 
   const file = activeFile ? activeFile.split('/').pop() : '';
   const contextLabel = !includeContext ? 'Context off'
@@ -146,29 +186,74 @@ export function Composer() {
         }
       }
     }
-    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); submit(); }
+    if (event.key === 'ArrowUp' && !draft.trim() && !suggest && promptHistory.length) {
+      const next = histAt.current < 0 ? promptHistory.length - 1 : Math.max(0, histAt.current - 1);
+      histAt.current = next;
+      setDraft(promptHistory[next], promptHistory[next].length);
+      event.preventDefault();
+      return;
+    }
+  if (event.key === 'ArrowDown' && histAt.current >= 0 && !draft.trim()) {
+      histAt.current = Math.min(promptHistory.length, histAt.current + 1);
+      if (histAt.current >= promptHistory.length) setDraft('', 0);
+      else setDraft(promptHistory[histAt.current], promptHistory[histAt.current].length);
+      event.preventDefault();
+      return;
+    }
+    const composing = event.nativeEvent.isComposing || event.keyCode === 229;
+    if (event.key === 'Enter' && !event.shiftKey && !composing) { event.preventDefault(); submit(); }
   };
 
   const onPaste = (event: React.ClipboardEvent) => {
+    const text = event.clipboardData.getData('text/plain');
+    const lineCount = text ? text.split(/\r?\n/).length : 0;
+    if (text && (text.length > LARGE_PASTE_CHARS || lineCount > LARGE_PASTE_LINES)) {
+      event.preventDefault();
+      const id = `p-${Date.now().toString(36)}`;
+      set({ pasteAttachments: [...pasteAttachments, { id, name: `Pasted text (${lineCount} lines)`, text }] });
+      return;
+    }
     for (const item of event.clipboardData.items || []) {
       if (!item.type.startsWith('image/')) continue;
+      event.preventDefault();
       const reader = new FileReader();
       reader.onload = () => send('pasteImage', { mediaType: item.type, base64Data: String(reader.result).split(',')[1] || '' });
       reader.readAsDataURL(item.getAsFile()!);
     }
   };
 
+  const onDrop = (event: React.DragEvent) => {
+    event.preventDefault();
+    const files = [...event.dataTransfer.files];
+    for (const file of files) {
+      if (file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onload = () => send('pasteImage', { mediaType: file.type, base64Data: String(reader.result).split(',')[1] || '' });
+        reader.readAsDataURL(file);
+      } else {
+        send('attachFile');
+      }
+    }
+  };
+
   return (
-    <div className="relative">
+    <div className={cx('relative', dimmed && 'opacity-90')} onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
+      <QueueList />
       <Suggestions />
       <ComposerLoader active={running} radius={16}>
         <div className={cx('flex flex-col rounded-2xl border border-border-button-default focus-within:border-border-button-active', mode === 'plan' && 'border-dashed border-border-button-hover')}>
-          {images.length ? (
+          {(images.length || pasteAttachments.length) ? (
             <div className="flex flex-wrap gap-1 px-2 pt-2">
               {images.map((img, i) => (
                 <Button key={i} size="xs" variant="secondary" trailingIcon={RiCloseLine} className={cx('max-w-full', SHRINK)}
                   aria-label={`Remove ${img.name}`} onClick={() => send('removeImage', { index: i })}>
                   <span className="block truncate">{img.name}</span>
+                </Button>
+              ))}
+              {pasteAttachments.map((a) => (
+                <Button key={a.id} size="xs" variant="secondary" trailingIcon={RiCloseLine} className={cx('max-w-full', SHRINK)}
+                  aria-label={`Remove ${a.name}`} onClick={() => set({ pasteAttachments: pasteAttachments.filter((x) => x.id !== a.id) })}>
+                  <span className="block truncate">{a.name}</span>
                 </Button>
               ))}
             </div>
