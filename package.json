@@ -1,11 +1,30 @@
 {
   "name": "muse-code",
-  "displayName": "Muse Code",
-  "description": "Unofficial VS Code front end for Meta's Muse Code CLI: review edits as diffs before they are written, permission modes with a read-only Plan mode, rewind, chat history, @-mentions, subagents, and usage meters.",
-  "version": "2.0.0",
-  "publisher": "muse-local",
+  "displayName": "Muse Code Panel (Unofficial)",
+  "description": "Unofficial VS Code panel for the Muse Code CLI you already run. Review edits, pick a permission mode, rewind files, and see usage. Not made or endorsed by Meta.",
+  "version": "3.0.0",
+  "publisher": "KiranKumarBairi",
+  "author": {
+    "name": "Kiran Kumar Bairi",
+    "url": "https://github.com/BairiKiranKumar"
+  },
   "license": "MIT",
+  "homepage": "https://github.com/BairiKiranKumar/Muse-Code-Visual-Code",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/BairiKiranKumar/Muse-Code-Visual-Code.git"
+  },
+  "bugs": {
+    "url": "https://github.com/BairiKiranKumar/Muse-Code-Visual-Code/issues",
+    "email": "kirankumarbairi1999@gmail.com"
+  },
+  "qna": "https://github.com/BairiKiranKumar/Muse-Code-Visual-Code/issues",
+  "pricing": "Free",
   "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#1C1917",
+    "theme": "dark"
+  },
   "engines": {
     "vscode": "^1.90.0"
   },
@@ -16,9 +35,12 @@
   "keywords": [
     "muse",
     "muse code",
-    "meta",
+    "unofficial",
+    "vscode",
+    "chat",
     "ai",
-    "coding agent"
+    "coding agent",
+    "panel"
   ],
   "activationEvents": [
     "onView:museCode.chat"
@@ -165,6 +187,12 @@
         "command": "museCode.installCli",
         "title": "Install Muse Code CLI",
         "icon": "$(download)"
+      },
+      {
+        "category": "Muse Code",
+        "command": "museCode.sendFeedback",
+        "title": "Send Feedback",
+        "icon": "$(feedback)"
       }
     ],
     "keybindings": [

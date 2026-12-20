@@ -6,6 +6,7 @@ const cli = require('./src/host/cli');
 const { HostManager, config, workspaceRoot, executable } = require('./src/host');
 const { ChatController, documentProvider, editorSelectionRef, REVIEW_SCHEME } = require('./src/chat/controller');
 const { updateStatusBar: refreshStatusBar } = require('./src/status/status-bar');
+const feedback = require('./src/shared/feedback');
 
 let host;
 let output;
@@ -168,6 +169,7 @@ function activate(context) {
     command('checkSetup', checkSetup),
     command('login', () => openTerminal('login')),
     command('installCli', installCli),
+    command('sendFeedback', () => feedback.sendFeedback(host.context)),
 
     vscode.window.onDidChangeActiveTextEditor(() => host.broadcastStatus()),
     vscode.window.onDidChangeTextEditorSelection(() => host.broadcastStatus()),
