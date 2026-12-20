@@ -77,6 +77,7 @@ async function routeReview(payload, signal) {
     }
     const pm = require('../shared/permission-modes');
     if (pm.isShellTool(payload.tool_name)) return controller.shellGate(payload, signal);
+    if (!pm.isFileEditTool(payload.tool_name)) return { decision: 'allow' };
     return controller.reviewEdit(payload, signal);
   
 }
