@@ -35,3 +35,17 @@ esbuild.buildSync({
 
 const tailwind = path.join(root, 'node_modules', '@tailwindcss', 'cli', 'dist', 'index.mjs');
 cp.execFileSync(process.execPath, [tailwind, '-i', 'app/app.css', '-o', '../media/dist/webview.css', '--minify'], { cwd: webview, stdio: 'inherit' });
+
+fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
+esbuild.buildSync({
+  absWorkingDir: root,
+  entryPoints: ['extension.js'],
+  outfile: 'dist/extension.js',
+  bundle: true,
+  platform: 'node',
+  format: 'cjs',
+  target: 'node18',
+  external: ['vscode'],
+  sourcemap: true,
+  logLevel: 'warning',
+});

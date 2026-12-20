@@ -12,3 +12,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - F1: Move extension sources from `source/` to repository root; stop tracking VSIX artifacts.
 - F2: Split chat controller and host manager into `src/chat/` and `src/host/` modules under 400 lines each.
 - F3: Add typed panel/extension protocol with runtime validation on both sides.
+- F4: ESLint flat config, extension `checkJs`, and unified `npm run check`.
+- F5: Bundle extension host entry to `dist/extension.js`; ship hook and vendor separately.
+- F6: Fake Muse host, Playwright panel harness, and VS Code activation test (Playwright justifies real browser coverage of the built panel).

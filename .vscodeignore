@@ -1,9 +1,16 @@
+extension.js
+src/**
 test/**
-webview/**
+docs/**
 scripts/**
+webview/**
 node_modules/**
+eslint.config.js
+jsconfig.json
 tsconfig.json
 package-lock.json
 .vscode/**
 *.vsix
 INSTALL.md
+.github/**
+CHANGELOG.md
