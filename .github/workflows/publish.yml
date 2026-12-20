@@ -1,0 +1,86 @@
+name: Publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      preRelease:
+        description: Publish as a Marketplace and Open VSX pre-release (version must still be major.minor.patch)
+        type: boolean
+        default: false
+      dryRun:
+        description: Package the VSIX only; skip Marketplace, Open VSX, and the GitHub release draft
+        type: boolean
+        default: false
+
+jobs:
+  publish:
+    name: Publish
+    runs-on: ubuntu-latest
+    environment: marketplace
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint, typecheck, tests, build
+        run: npm run check
+
+      - name: Release check
+        run: |
+          if [ "${{ inputs.preRelease }}" = "true" ]; then
+            npm run release:check -- --pre-release
+          else
+            npm run release:check
+          fi
+
+      - name: Package VSIX
+        run: |
+          if [ "${{ inputs.preRelease }}" = "true" ]; then
+            npx @vscode/vsce@latest package --no-dependencies --pre-release
+          else
+            npx @vscode/vsce@latest package --no-dependencies
+          fi
+          echo "VSIX=$(ls *.vsix)" >> "$GITHUB_ENV"
+
+      - name: Publish to Visual Studio Marketplace
+        if: ${{ !inputs.dryRun }}
+        run: |
+          if [ "${{ inputs.preRelease }}" = "true" ]; then
+            npx @vscode/vsce@latest publish --oidc --packagePath "$VSIX" --pre-release
+          else
+            npx @vscode/vsce@latest publish --oidc --packagePath "$VSIX"
+          fi
+
+      - name: Publish to Open VSX
+        if: ${{ !inputs.dryRun }}
+        run: |
+          if [ "${{ inputs.preRelease }}" = "true" ]; then
+            npx ovsx publish "$VSIX" -p "$OVSX_TOKEN" --pre-release
+          else
+            npx ovsx publish "$VSIX" -p "$OVSX_TOKEN"
+          fi
+        env:
+          OVSX_TOKEN: ${{ secrets.OVSX_TOKEN }}
+
+      - name: Attach VSIX to GitHub release draft
+        if: ${{ !inputs.dryRun }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          if gh release view "v${VERSION}" >/dev/null 2>&1; then
+            gh release upload "v${VERSION}" "$VSIX" --clobber
+          else
+            gh release create "v${VERSION}" "$VSIX" --draft --title "v${VERSION}" --notes-file CHANGELOG.md
+          fi

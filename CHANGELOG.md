@@ -17,6 +17,7 @@ Lanes still add lines below this summary. Foundation work (F0–F7) is listed un
 - E5: Original panel/prompt mark (not Meta's logo) as 256 px PNG and a currentColor activity-bar icon.
 - E6: Four-step Getting Started walkthrough (install CLI, sign in, choose a mode, send a message).
 - REL-6: Add `npm run release:check` for identity, leftover IDs, repository visibility, changelog, notices, package contents, and size.
+- REL-7: Add a manual Publish workflow for Marketplace Trusted Publishing (`vsce publish --oidc`), Open VSX, and a GitHub release draft.
 
 ### Security
 
