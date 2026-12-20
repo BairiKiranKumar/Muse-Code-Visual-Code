@@ -2,6 +2,7 @@
 const vscode = require('vscode');
 const path = require('path');
 const hooks = require('../security/hooks');
+const { registerSecret } = require('../security/redact');
 
 function setUpReview() {
     if (this.reviewSetup) return this.reviewSetup;
@@ -13,6 +14,8 @@ function setUpReview() {
           runtime: process.execPath,
         });
         await this.reviewServer.start();
+        registerSecret(this.reviewServer.token);
+        registerSecret(`Bearer ${this.reviewServer.token}`);
         hooks.installHook({ file: hooks.settingsPath(), command, dir: this.hookDir });
         const failure = await hooks.selfTest(command);
         if (failure) throw new Error(`The review hook did not run: ${failure}`);

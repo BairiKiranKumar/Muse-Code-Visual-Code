@@ -5,6 +5,7 @@ const fmt = require('../shared/format');
 const { WRITE_TOOLS, targetPath, propose, lineStats, callKey } = require('../review/editsim');
 const { hashOf } = require('../security/checkpoints');
 const { config, workspaceRoot, folderOf } = require('../host/config');
+const { resolvePathForOpen, workspaceFolderPaths } = require('../security/paths');
 const {
   PROFILES, IMAGE_TYPES, FILE_EXCLUDE, virtualDocs, virtualUri, cap, sanitizeItem, parseArgs, readBytes,
   relative, resolveInWorkspace, ideContext,
@@ -64,7 +65,22 @@ function postImages() {
 }
 
 async function openFile(filePath, line) {
-    const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(resolveInWorkspace(filePath)));
+    const roots = workspaceFolderPaths();
+    const result = await resolvePathForOpen(filePath, {
+      workspaceRoots: roots.length ? roots : [workspaceRoot()],
+      confirmOutside: (target) => vscode.window.showWarningMessage(
+        `This file is outside the workspace. Open it anyway?\n\n${target}`,
+        'Open',
+      ).then((choice) => choice === 'Open'),
+    });
+    if (!result.ok) {
+      const msg = result.reason === 'blocked' ? 'That path cannot be opened.'
+        : result.reason === 'outside' ? 'Open cancelled.'
+          : 'File not found.';
+      this.notice(msg, true);
+      return;
+    }
+    const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(result.path));
     const position = new vscode.Position(Math.max(0, (Number(line) || 1) - 1), 0);
     await vscode.window.showTextDocument(doc, { preview: true, selection: new vscode.Range(position, position) });
   

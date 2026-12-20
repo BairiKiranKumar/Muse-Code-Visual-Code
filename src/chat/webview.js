@@ -261,7 +261,11 @@ async function onMessage(msg) {
         await vscode.window.showTextDocument(doc, { preview: true });
         break;
       }
-      case 'openSettings': await vscode.commands.executeCommand('workbench.action.openSettings', '@ext:muse-local.muse-code'); break;
+      case 'openSettings': {
+        const { extensionId } = require('../shared/identity.json');
+        await vscode.commands.executeCommand('workbench.action.openSettings', `@ext:${extensionId}`);
+        break;
+      }
       case 'openExternal': {
         const url = String(msg.url || 'https://muse.meta.com');
         if (/^https:\/\//i.test(url)) await vscode.env.openExternal(vscode.Uri.parse(url));

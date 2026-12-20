@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
+const { tokensEqual } = require('../security/tokens');
 
 const MAX_BODY = 20 * 1024 * 1024;
 
@@ -66,10 +67,7 @@ class ReviewServer {
       res.writeHead(status, { 'content-type': 'application/json' });
       res.end(JSON.stringify(body || {}));
     };
-    const expected = `Bearer ${this.token}`;
-    const given = String(req.headers.authorization || '');
-    const authorized = given.length === expected.length
-      && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected));
+    const authorized = tokensEqual(String(req.headers.authorization || ''), `Bearer ${this.token}`);
     // No browser may reach this: reject foreign Host names and any Origin.
     if (req.method !== 'POST' || req.url !== '/review' || req.headers.origin
       || req.headers.host !== `127.0.0.1:${this.port}` || !authorized) {

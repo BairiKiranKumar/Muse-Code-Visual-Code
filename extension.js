@@ -7,6 +7,8 @@ const { HostManager, config, workspaceRoot, executable } = require('./src/host')
 const { ChatController, documentProvider, editorSelectionRef, REVIEW_SCHEME } = require('./src/chat/controller');
 const { updateStatusBar: refreshStatusBar } = require('./src/status/status-bar');
 const feedback = require('./src/shared/feedback');
+const { deleteCheckpoints } = require('./src/security/checkpoints-cmd');
+const { createRedactingOutput } = require('./src/security/redact');
 
 let host;
 let output;
@@ -114,7 +116,7 @@ async function withSelection(text) {
 }
 
 function activate(context) {
-  output = vscode.window.createOutputChannel('Muse Code');
+  output = createRedactingOutput(vscode.window.createOutputChannel('Muse Code'));
   host = new HostManager(context, output);
   sidebar = new ChatController(context, host);
   host.active = sidebar;
@@ -165,6 +167,7 @@ function activate(context) {
     command('rejectEdit', () => decideActiveDiff('no')),
     command('enableReview', () => host.enableReview()),
     command('disableReview', () => host.disableReview()),
+    command('deleteCheckpoints', () => deleteCheckpoints(host)),
     command('resetTrust', () => host.resetTrust()),
     command('checkSetup', checkSetup),
     command('login', () => openTerminal('login')),

@@ -6,6 +6,7 @@
  */
 const crypto = require('crypto');
 const http = require('http');
+const { tokensEqual } = require('../security/tokens');
 
 const NO_ARGS = { type: 'object', properties: {} };
 const TOOLS = [
@@ -47,7 +48,7 @@ function startIdeTools(handlers) {
       res.end(body ? JSON.stringify(body) : undefined);
     };
     if (req.headers.origin || req.headers.host !== `127.0.0.1:${port}`
-      || req.headers.authorization !== `Bearer ${token}`) { end(403); return; }
+      || !tokensEqual(String(req.headers.authorization || ''), `Bearer ${token}`)) { end(403); return; }
     if (req.method !== 'POST' || req.url !== '/mcp') { end(405); return; }
     let body = '';
     req.on('data', (d) => { body += d; if (body.length > 1024 * 1024) req.destroy(); });
