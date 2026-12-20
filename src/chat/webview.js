@@ -4,7 +4,7 @@ const path = require('path');
 const fmt = require('../shared/format');
 const { WRITE_TOOLS, targetPath, propose, lineStats, callKey } = require('../review/editsim');
 const { hashOf } = require('../security/checkpoints');
-const { config, workspaceRoot, folderOf } = require('../host/config');
+const { config, workspaceRoot, folderOf, hasWorkspace } = require('../host/config');
 const { renderHtml } = require('../panel/webview');
 const { parsePanelMessage, parseExtensionMessage } = require('../shared/protocol-validate');
 const {
@@ -54,15 +54,19 @@ function notice(text, isError) {
 }
 
 function postStatus(extra) {
+    const root = this.chatRoot || workspaceRoot();
     const editor = vscode.window.activeTextEditor;
-    const inWorkspace = editor && folderOf(editor.document.uri);
+    const editorRoot = editor && folderOf(editor.document.uri);
+    const inWorkspace = editor && editorRoot && (!root || editorRoot === root || editor.document.uri.fsPath.startsWith(root + path.sep));
     const selection = inWorkspace && !editor.selection.isEmpty
       ? editor.selection.end.line - editor.selection.start.line + 1 : 0;
+    const conn = this.host.connectionState || 'starting';
     this.post({
       type: 'status',
       running: this.running,
-      connecting: Boolean(this.connecting),
+      connecting: conn === 'starting' || conn === 'reconnecting' || Boolean(this.connecting),
       connected: Boolean(this.session),
+      connectionState: conn,
       sessionId: this.sessionId,
       title: this.title,
       mode: this.effectiveMode(),
@@ -173,7 +177,7 @@ async function onMessage(msg) {
           this.refreshUsage().catch(() => {});
           this.refreshSkills().catch(() => {});
           this.refreshTasks().catch(() => {});
-        } else {
+        } else if (this.host.isConnectionReady()) {
           this.ensureSession().catch((err) => this.connectFailed(err));
         }
         this.flushPrefill();
@@ -207,8 +211,19 @@ async function onMessage(msg) {
       case 'login': this.host.openTerminal('login'); break;
       case 'recheck':
         this.host.lastConnectFailure = 0;
-        try { await this.ensureSession(true); this.notice('Connected to Muse Code.'); }
-        catch (err) { this.connectFailed(err); }
+        try {
+          await this.host.retryConnection();
+          if (hasWorkspace()) await this.ensureSession(true);
+          this.notice('Connected to Muse Code.');
+        } catch (err) { this.connectFailed(err); }
+        break;
+      case 'trustDecision':
+        await this.host.applyTrustDecision(Boolean(msg.trusted));
+        break;
+      case 'connectionAction':
+        if (msg.action === 'retry') await this.host.retryConnection().catch(() => {});
+        else if (msg.action === 'showLog' && this.host.showLog) this.host.showLog();
+        else if (msg.action === 'refreshUsage') await this.refreshUsage(true);
         break;
       case 'toggleContext':
         await config().update('includeEditorContext', !config().get('includeEditorContext'), vscode.ConfigurationTarget.Global);

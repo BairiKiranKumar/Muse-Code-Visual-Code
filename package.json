@@ -21,7 +21,11 @@
     "coding agent"
   ],
   "activationEvents": [
+    "onStartupFinished",
     "onView:museCode.chat"
+  ],
+  "extensionKind": [
+    "workspace"
   ],
   "main": "./dist/extension.js",
   "contributes": {
@@ -286,6 +290,11 @@
           "type": "boolean",
           "default": true,
           "description": "Open New Chat in an editor tab instead of replacing the current chat."
+        },
+        "museCode.connectOnStartup": {
+          "type": "boolean",
+          "default": true,
+          "description": "Connect to Muse when the editor finishes starting, without opening the chat panel."
         },
         "museCode.defaultMode": {
           "type": "string",

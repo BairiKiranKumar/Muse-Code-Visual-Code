@@ -16,6 +16,12 @@ async function send(msg) {
     const slash = fmt.parseSlash(prompt);
     if (slash) { await this.handleSlash(slash); return; }
 
+    if (!this.host.isConnectionReady()) {
+      this.sendQueue.push({ ...msg, text: prompt });
+      this.postMessageQueue();
+      return;
+    }
+
     let session;
     try { session = await this.ensureSession(); }
     catch (err) {
@@ -26,7 +32,7 @@ async function send(msg) {
 
     const skillMatch = /^\/([\w:-]+)\s*([\s\S]*)$/.exec(prompt);
     const skill = skillMatch && this.skills.find((s) => s.selector === skillMatch[1] || (s.aliases || []).includes(skillMatch[1]));
-    const context = ideContext(prompt);
+    const context = ideContext(prompt, this.chatRoot || workspaceRoot());
     const input = skill
       ? [{ type: 'skill', selector: skill.selector, arguments: skillMatch[2].trim() || undefined }]
       : [{ type: 'text', text: prompt || 'See the attached image.' }];
@@ -174,8 +180,31 @@ async function fork() {
   
 }
 
+function postMessageQueue() {
+  this.post({
+    type: 'messageQueue',
+    items: this.sendQueue.map((m, i) => ({
+      id: String(i),
+      text: String(m.text || '').slice(0, 200),
+      status: 'waiting',
+      statusLabel: 'Waiting for Muse…',
+    })),
+  });
+}
+
+async function flushSendQueue() {
+  if (!this.sendQueue.length || !this.host.isConnectionReady()) return;
+  const queued = this.sendQueue.splice(0, this.sendQueue.length);
+  this.postMessageQueue();
+  for (const item of queued) {
+    await this.send(item).catch(() => {});
+  }
+}
+
 module.exports = {
   send,
+  postMessageQueue,
+  flushSendQueue,
   effortSupported,
   stop,
   planDecision,

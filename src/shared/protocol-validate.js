@@ -7,7 +7,7 @@ const PANEL_TYPES = new Set([
   'loadSessions', 'setModel', 'setEffort', 'refreshUsage', 'refreshTasks', 'refreshSkills', 'queryFiles',
   'openTerminal', 'checkSetup', 'installCli', 'login', 'recheck', 'toggleContext', 'approvalChoice',
   'answerQuestion', 'subagentControl', 'taskStop', 'attachFile', 'attachImage', 'pasteImage', 'removeImage',
-  'openFile', 'viewPatch', 'viewOutput', 'openSettings', 'openExternal',
+  'openFile', 'viewPatch', 'viewOutput', 'openSettings', 'openExternal', 'trustDecision', 'connectionAction',
 ]);
 
 const EXTENSION_TYPES = new Set([
@@ -15,7 +15,7 @@ const EXTENSION_TYPES = new Set([
   'approvalResolved', 'review', 'reviewResolved', 'unreviewed', 'question', 'questionSettled', 'turnEnded',
   'usage', 'contextUsage', 'tokenUsage', 'todos', 'models', 'sessionSetting', 'skills', 'tasks', 'history',
   'showPanel', 'focusModel', 'focusMode', 'focusRewind', 'focusComposer', 'fileSuggestions', 'images',
-  'insertText', 'prefill', 'notice', 'setupCard',
+  'insertText', 'prefill', 'notice', 'setupCard', 'connection', 'trustCard', 'messageQueue',
 ]);
 
 function isRecord(v) {

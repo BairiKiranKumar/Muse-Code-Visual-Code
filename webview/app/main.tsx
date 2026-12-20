@@ -75,6 +75,17 @@ function Banners() {
   );
 }
 
+function ConnectionBar() {
+  const { connectionState, connectionMessage } = useApp();
+  if (connectionState !== 'reconnecting' && connectionState !== 'starting') return null;
+  const text = connectionState === 'reconnecting'
+    ? 'Muse stopped. Reconnecting…'
+  : connectionMessage?.includes('longer')
+    ? 'Still connecting. The first start can take a little longer.'
+    : 'Connecting to Muse…';
+  return <p className="shrink-0 border-b border-separator-border px-3 py-1.5 text-caption-1-regular text-text-secondary">{text}</p>;
+}
+
 function EmptyState({ connecting }: { connecting: boolean }) {
   return (
     <section className="flex flex-1 flex-col items-center justify-center gap-3 py-6 text-center">
@@ -209,6 +220,7 @@ function App() {
   return (
     <>
       <Header />
+      <ConnectionBar />
       <Banners />
       {view ? <FullView view={view} /> : null}
       {/* The chat stays mounted behind a view, so half-written answers survive. */}

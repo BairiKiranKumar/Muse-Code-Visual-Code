@@ -48,6 +48,8 @@ class ChatController {
     this.reviewed = new Map();
     this.checkedCalls = new Set();
     this.files = { at: 0, list: [] };
+    this.chatRoot = opts.workspaceFolder || '';
+    this.sendQueue = [];
     this.approvalHandler = modesApi.approvalHandler.bind(this);
     host.register(this);
   }

@@ -1,7 +1,8 @@
 import type * as vscode from 'vscode';
 
 export class ChatController {
-  constructor(context: vscode.ExtensionContext, host: unknown, opts?: { isTab?: boolean; prefill?: string });
+  constructor(context: vscode.ExtensionContext, host: unknown, opts?: { isTab?: boolean; prefill?: string; workspaceFolder?: string });
+  chatRoot: string;
   webview: vscode.Webview | null;
   container: vscode.WebviewView | vscode.WebviewPanel | null;
   sessionId: string;
@@ -24,5 +25,5 @@ export class ChatController {
 }
 
 export const documentProvider: vscode.TextDocumentContentProvider;
-export function editorSelectionRef(editor: vscode.TextEditor | undefined): string;
+export function editorSelectionRef(editor: vscode.TextEditor | undefined, chatRoot?: string): string;
 export const REVIEW_SCHEME: string;

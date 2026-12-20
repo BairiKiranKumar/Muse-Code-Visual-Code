@@ -45,10 +45,97 @@ function usageBar(percent, width = 10) {
   return '■'.repeat(filled) + '□'.repeat(width - filled);
 }
 
-/** Build status bar text and Markdown tooltip from SubscriptionUsage and contextRow. */
-function statusBarInfo(usage, ctx, nowMs) {
+function displayTierName(usage) {
+  if (!usage) return '';
+  const name = usage.tierName ? String(usage.tierName).trim() : '';
+  if (name) return name;
+  const raw = usage.tier ? String(usage.tier) : '';
+  if (raw && !/^\d+$/.test(raw) && raw.length <= 48) return raw;
+  return '';
+}
+
+/**
+ * @param {unknown} usage
+ * @param {{ rememberedAtMs?: number, loadReason?: string, failed?: boolean, loading?: boolean, connectionState?: string }} [meta]
+ * @param {number} [nowMs]
+ */
+function usageViewModel(usage, meta = {}, nowMs) {
+  /** @type {any} */
+  const u = usage;
   const now = nowMs == null ? Date.now() : nowMs;
-  const rows = usageRows(usage, now);
+  const rememberedAtMs = Number(meta.rememberedAtMs) || 0;
+  const loadReason = meta.loadReason ? String(meta.loadReason) : (u && u.loadReason) || (u && u.cliReason) || '';
+  const tierName = displayTierName(u);
+  let situation = 'loading';
+  let rows = usageRows(dropExpiredWindows(u, now), now);
+  if (meta.failed) situation = 'failed';
+  else if (u && rows.length) situation = u.remembered || rememberedAtMs ? 'remembered' : 'figures';
+  else if (u && tierName && !rows.length) situation = 'subscriberNoFigures';
+  else if (loadReason === 'no_subscription' || loadReason === 'no plan') situation = 'noSubscription';
+  else if (rememberedAtMs && !u) situation = 'loading';
+  else if (meta.loading && !u) situation = 'loading';
+
+  const asOf = u && (u.observedAtMs || u.remembered && rememberedAtMs)
+    ? formatTimeHM(u.observedAtMs || rememberedAtMs)
+    : rememberedAtMs ? formatTimeHM(rememberedAtMs) : '';
+
+  return {
+    situation,
+    rows,
+    tierName,
+    asOf,
+    loadReason,
+    statusBarText: usageStatusBarText(situation, rows, tierName, meta.connectionState),
+    subscriberMessage: situation === 'subscriberNoFigures'
+      ? 'No usage reported in this window yet. Meta sends it after your first message.'
+      : '',
+    noPlanMessage: situation === 'noSubscription' ? 'This account has no Muse Code plan.' : '',
+    failedMessage: situation === 'failed' ? 'Could not load usage.' : '',
+  };
+}
+
+function dropExpiredWindows(usage, nowMs) {
+  if (!usage) return usage;
+  const now = nowMs == null ? Date.now() : nowMs;
+  const next = { ...usage };
+  if (next.window && next.window.resetsAtMs && Number(next.window.resetsAtMs) <= now) {
+    delete next.window;
+  }
+  if (next.weekly && next.weekly.resetsAtMs && Number(next.weekly.resetsAtMs) <= now) {
+    delete next.weekly;
+  }
+  return next;
+}
+
+function formatTimeHM(ms) {
+  const n = Number(ms);
+  if (!Number.isFinite(n) || n <= 0) return '';
+  const d = new Date(n);
+  const pad = (v) => String(v).padStart(2, '0');
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function usageStatusBarText(situation, rows, tierName, connectionState) {
+  if (connectionState === 'cliMissing') return '$(sparkle) Muse: set up';
+  if (connectionState === 'signedOut') return '$(sparkle) Muse: sign in';
+  if (situation === 'loading' && !rows.length) return '$(sparkle) Muse';
+  const bits = [];
+  if (rows.length) {
+    const r = rows[0];
+    const win = r.id === 'weekly' ? '7d' : `${Math.round((r.windowMins || 300) / 60)}h`;
+    const dur = r.resetsAtMs ? formatDuration(r.resetsAtMs - Date.now()) : '';
+    bits.push(`${win} ${Math.round(r.usedPercent)}%${dur ? ` (${dur})` : ''}`);
+  } else if (tierName && situation === 'subscriberNoFigures') {
+    bits.push(tierName);
+  }
+  return `$(sparkle) Muse${bits.length ? ` · ${bits.join(' · ')}` : ''}`;
+}
+
+/** Build status bar text and Markdown tooltip from SubscriptionUsage and contextRow. */
+function statusBarInfo(usage, ctx, nowMs, extras = {}) {
+  const now = nowMs == null ? Date.now() : nowMs;
+  const view = usageViewModel(usage, { ...extras, connectionState: extras.connectionState }, now);
+  const rows = view.rows;
   const bits = [];
   if (rows.length) {
     const r = rows[0];
@@ -57,12 +144,14 @@ function statusBarInfo(usage, ctx, nowMs) {
     bits.push(`${win} ${Math.round(r.usedPercent)}% used${dur ? ` (${dur})` : ''}`);
   }
   if (ctx && ctx.percent != null) bits.push(`${Math.round(ctx.percent)}% ctx`);
-  const text = `$(sparkle) Muse${bits.length ? ` · ${bits.join(' · ')}` : ''}`;
+  let text = view.statusBarText;
+  if (bits.length && view.situation !== 'loading' && extras.connectionState !== 'cliMissing' && extras.connectionState !== 'signedOut') {
+    text = `$(sparkle) Muse · ${bits.join(' · ')}`;
+  }
 
-  if (!rows.length && !ctx) return { text, tooltip: 'Open Muse Code chat' };
+  if (!rows.length && !ctx && view.situation === 'loading') return { text, tooltip: 'Connecting to Muse Code' };
 
-  const rawTier = usage && usage.tier ? String(usage.tier) : '';
-  const tier = rawTier && !/^\d+$/.test(rawTier) && rawTier.length <= 32 ? rawTier : '';
+  const tier = view.tierName;
   const lines = [`$(sparkle) **Muse Code Usage**${tier ? ` · ${tier}` : ''}`];
   for (const r of rows) {
     const label = r.id === 'weekly' ? 'Weekly used' : `${Math.round((r.windowMins || 300) / 60)}-hour used`;
@@ -73,8 +162,10 @@ function statusBarInfo(usage, ctx, nowMs) {
   if (ctx && ctx.percent != null) {
     lines.push(`Context: ${usageBar(ctx.barPercent)} **${Math.round(ctx.percent)}%** (${ctx.label})`);
   }
-  const asOf = usage && usage.asOfMs ? formatShortDateTime(usage.asOfMs) : '';
-  if (asOf) lines.push(`As of ${asOf}`);
+  if (view.asOf) lines.push(`As of ${view.asOf}`);
+  if (view.loadReason && view.situation === 'subscriberNoFigures') {
+    lines.push(view.subscriberMessage);
+  }
   return { text, tooltip: lines.join('\n\n') };
 }
 
@@ -126,11 +217,15 @@ function parseCliUsage(raw) {
   const allowance = data && data.allowance;
   if (!allowance || typeof allowance !== 'object') return null;
   if (!allowance.window && !allowance.weekly && !allowance.tier) return null;
+  const reason = data.reason != null ? String(data.reason) : '';
   return {
     tier: allowance.tier || '',
+    tierName: allowance.tierName || allowance.tier || '',
     window: allowance.window || undefined,
     weekly: allowance.weekly || undefined,
-    asOfMs: allowance.asOfMs,
+    observedAtMs: allowance.observedAtMs || allowance.asOfMs,
+    cliReason: reason,
+    loadReason: reason,
     source: allowance.source,
   };
 }
@@ -275,7 +370,8 @@ function rankFiles(files, query, limit = 12) {
 }
 
 module.exports = {
-  clampPercent, formatTokens, formatDuration, formatReset, formatShortDateTime, usageBar, statusBarInfo,
+  clampPercent, formatTokens, formatDuration, formatReset, formatShortDateTime, formatTimeHM, usageBar,
+  displayTierName, usageViewModel, dropExpiredWindows, statusBarInfo,
   usageRows, parseCliUsage, contextRow,
   parseSlash, SLASH_COMMANDS, approvalAllowChoice, todoSummary, stripContext, chatTitle, lineMentions, rankFiles, toolSummary, toolFilePath, approvalSubjectText,
 };

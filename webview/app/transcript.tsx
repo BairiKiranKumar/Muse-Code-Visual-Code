@@ -251,16 +251,37 @@ export const TranscriptEntry = memo(function TranscriptEntry({ entry, sub }: { e
         ]} />
     );
   }
-  const missing = entry.reason === 'not-found';
-  return (
-    <div className={CARD}>
-      <h2 className="text-headline-medium text-text-primary">{missing ? 'Muse Code CLI not found' : 'Sign in to Muse Code'}</h2>
-      <p className="text-body-regular text-text-secondary">{missing ? 'Install Meta’s Muse Code CLI, sign in, then check again.' : 'The CLI needs you to sign in. Finish in the terminal, then check again.'}</p>
-      <div className="flex flex-wrap gap-2">
-        {missing ? <Button size="small" onClick={() => send('installCli')}>Install CLI</Button> : null}
-        <Button size="small" variant={missing ? 'secondary' : 'primary'} onClick={() => send('login')}>Sign in</Button>
-        <Button size="small" variant="secondary" onClick={() => send('recheck')}>Check again</Button>
+  if (entry.type === 'trust') {
+    return (
+      <div className={CARD}>
+        <h2 className="text-headline-medium text-text-primary">Trust &quot;{entry.folderName}&quot; for Muse?</h2>
+        <p className="text-body-regular text-text-secondary">Trusting loads this folder&apos;s skills, rules and hooks. Project hooks run outside the sandbox.</p>
+        {entry.files.length ? <ul className="text-caption-1-regular text-text-secondary">{entry.files.map((f) => <li key={f}>{f}</li>)}{entry.moreCount ? <li>…and {entry.moreCount} more</li> : null}</ul> : null}
+        <div className="flex flex-wrap gap-2">
+          <Button size="small" onClick={() => send('trustDecision', { trusted: true })}>Trust folder</Button>
+          <Button size="small" variant="secondary" onClick={() => send('trustDecision', { trusted: false })}>Not now</Button>
+        </div>
       </div>
-    </div>
-  );
+    );
+  }
+  if (entry.type === 'setup') {
+    const missing = entry.reason === 'not-found';
+    const outdated = entry.reason === 'update';
+    const title = missing ? 'Muse Code CLI not found' : outdated ? 'Update Muse Code CLI' : 'Sign in to Muse Code';
+    const body = missing ? 'Install Meta’s Muse Code CLI, sign in, then check again.'
+      : outdated ? 'This extension needs a newer Muse CLI. Update, then check again.'
+        : 'The CLI needs you to sign in. Finish in the terminal, then check again.';
+    return (
+      <div className={CARD}>
+        <h2 className="text-headline-medium text-text-primary">{title}</h2>
+        <p className="text-body-regular text-text-secondary">{body}</p>
+        <div className="flex flex-wrap gap-2">
+          {missing ? <Button size="small" onClick={() => send('installCli')}>Install CLI</Button> : null}
+          {!missing && !outdated ? <Button size="small" onClick={() => send('login')}>Sign in</Button> : null}
+          <Button size="small" variant="secondary" onClick={() => send('recheck')}>Check again</Button>
+        </div>
+      </div>
+    );
+  }
+  return null;
 });

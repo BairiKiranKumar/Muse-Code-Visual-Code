@@ -8,10 +8,19 @@ const root = path.join(__dirname, '..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 const manifest = JSON.parse(read('package.json'));
 
-test('activation stays lazy: the panel view activates the extension, not editor startup', () => {
+test('B6: connects on editor startup without opening the panel', () => {
   assert.ok(manifest.activationEvents.includes('onView:museCode.chat'));
-  assert.ok(!manifest.activationEvents.includes('onStartupFinished'),
-    'activating on startup spawns the CLI and hook self-test before the user opens Muse');
+  assert.ok(manifest.activationEvents.includes('onStartupFinished'),
+    'extension must activate when the editor finishes starting');
+  const ext = read('extension.js');
+  assert.match(ext, /runStartupConnect/);
+  assert.match(ext, /connectOnStartup/);
+  assert.doesNotMatch(ext, /activation stays fast.*No CLI spawns/s);
+});
+
+test('connectOnStartup defaults to true', () => {
+  const setting = manifest.contributes.configuration.properties['museCode.connectOnStartup'];
+  assert.equal(setting.default, true);
 });
 
 test('new chat opens in an editor tab by default', () => {

@@ -25,4 +25,18 @@ export class HostManager {
   broadcast(message: unknown): void;
   broadcastStatus(): void;
   broadcastEnv(): void;
+  connectionState: string;
+  connectionDetail: Record<string, unknown>;
+  usageRememberedAt: number;
+  usageLoadReason: string;
+  runStartupConnect(options?: { force?: boolean }): Promise<void>;
+  retryConnection(): Promise<void>;
+  recheckEnvironment(): Promise<void>;
+  isConnectionReady(): boolean;
+  applyRememberedUsage(): void;
+  applyTrustDecision(trusted: boolean): Promise<void>;
+  trustSaved(root: string): { trusted: boolean; hash: string; files: string[]; answered: boolean };
+  controllerVisible(controller: unknown): boolean;
+  showLog?: () => void;
+  serveArgs?(): string[];
 }

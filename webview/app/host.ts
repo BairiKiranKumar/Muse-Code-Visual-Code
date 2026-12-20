@@ -14,7 +14,9 @@ export type Entry =
   | { key: string; type: 'item'; item: any; raw: string; output: string }
   | { key: string; type: 'notice'; text: string; isError: boolean }
   | { key: string; type: 'unreviewed'; file: string; itemId: string; refId: string }
-  | { key: string; type: 'setup'; reason: string };
+  | { key: string; type: 'setup'; reason: string }
+  | { key: string; type: 'trust'; folderName: string; files: string[]; moreCount: number }
+  | { key: string; type: 'connection'; state: string; message?: string; slowConnect?: boolean };
 export type Prompt =
   | { key: string; type: 'review'; review: any; busy: boolean }
   | { key: string; type: 'approval'; approval: any; busy: boolean }
@@ -25,7 +27,7 @@ export type Suggestion = { label: string; desc?: string };
 
 export const state = {
   running: false, mode: 'ask', reviewOn: false, restricted: false, sessionId: '',
-  title: 'New chat', connecting: false,
+  title: 'New chat', connecting: false, connectionState: 'starting' as string, connectionMessage: '', messageQueue: [] as any[], usageView: null as any,
   view: '' as View, menu: '' as Menu,
   transcript: [] as Entry[], prompts: [] as Prompt[], subagents: {} as Record<string, Subagent>,
   banners: [] as any[], todos: [] as any[], images: [] as any[],
@@ -278,7 +280,33 @@ const ON: Record<string, (m: any) => void> = {
     if (!m.planReady) return;
     set({ prompts: [...state.prompts.filter((p) => p.type !== 'plan'), { key: 'plan', type: 'plan', busy: false }], pinRequest: state.pinRequest + 1 });
   },
-  usage: (m) => set({ usage: m.rows || [], tier: m.tier || '' }),
+  usage: (m) => set({ usage: m.rows || [], tier: m.tier || '', usageView: m.view || null }),
+  connection: (m) => {
+    const message = m.message || (m.slowConnect ? 'Still connecting. The first start can take a little longer.' : '');
+    set({
+      connectionState: m.state || state.connectionState,
+      connectionMessage: message,
+      connecting: m.state === 'starting' || m.state === 'reconnecting',
+    });
+    if (m.state === 'cliMissing' || m.state === 'signedOut' || m.state === 'cliTooOld') {
+      const reason = m.state === 'signedOut' ? 'sign-in' : m.state === 'cliTooOld' ? 'update' : 'not-found';
+      if (!state.transcript.some((e) => e.type === 'setup')) append({ key: nextKey('setup'), type: 'setup', reason });
+    }
+  },
+  trustCard: (m) => {
+    if (m.dismissed) {
+      set({ transcript: state.transcript.filter((e) => e.type !== 'trust') });
+      return;
+    }
+    append({
+      key: nextKey('trust'),
+      type: 'trust',
+      folderName: m.folderName || 'folder',
+      files: m.files || [],
+      moreCount: Number(m.moreCount) || 0,
+    });
+  },
+  messageQueue: (m) => set({ messageQueue: m.items || [] }),
   contextUsage: (m) => set({ context: m.row }),
   tokenUsage: (m) => {
     const c = m.cumulative || {};
@@ -323,7 +351,9 @@ const ON: Record<string, (m: any) => void> = {
   prefill: (m) => { set({ draft: '' }); showView(''); insert(m.text); },
   notice: (m) => addNotice(m.text, Boolean(m.isError)),
   setupCard: (m) => {
-    if (!state.transcript.some((e) => e.type === 'setup')) append({ key: nextKey('setup'), type: 'setup', reason: m.reason });
+    const existing = state.transcript.find((e) => e.type === 'setup');
+    if (existing && existing.type === 'setup') existing.reason = m.reason || existing.reason;
+    else append({ key: nextKey('setup'), type: 'setup', reason: m.reason });
   },
 };
 
