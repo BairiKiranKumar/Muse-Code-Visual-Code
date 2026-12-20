@@ -2,7 +2,6 @@
 
 [![GitHub stars](https://img.shields.io/github/stars/BairiKiranKumar/Muse-Code-Visual-Code?style=flat&logo=github)](https://github.com/BairiKiranKumar/Muse-Code-Visual-Code/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/BairiKiranKumar/Muse-Code-Visual-Code/blob/develop/LICENSE)
-[![CI](https://github.com/BairiKiranKumar/Muse-Code-Visual-Code/actions/workflows/ci.yml/badge.svg)](https://github.com/BairiKiranKumar/Muse-Code-Visual-Code/actions/workflows/ci.yml)
 
 A chat panel for VS Code that sits on top of the [`muse` CLI](https://muse.meta.com) you already have installed. Review edits before they land, pick a permission mode, rewind files, and keep an eye on usage without leaving the editor.
 
