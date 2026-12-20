@@ -17,6 +17,9 @@
     "src/host/idetools.js",
     "src/host/index.js",
     "src/host/manager.js",
+    "src/host/process.js",
+    "src/host/trust.js",
+    "src/host/usage.js",
     "src/panel/webview.js",
     "src/shared/**/*.js",
     "src/security/**/*.js",
@@ -29,5 +32,9 @@
     "hook/**/*.js",
     "src/chat/controller.d.ts"
   ],
-  "exclude": ["node_modules", "media/dist", "vendor", "dist", "scripts/gen-*.js", "scripts/split-f2.js", "src/chat/**/*.js"]
+  "exclude": [
+    "node_modules", "media/dist", "vendor", "dist", "scripts/gen-*.js", "scripts/split-f2.js",
+    "src/chat/**/*.js", "src/host/connection.js",
+    "test/connection-state.test.js", "test/trust-panel.test.js"
+  ]
 }

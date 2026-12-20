@@ -8,7 +8,7 @@ export type PanelMessageType =
   | 'approvalChoice' | 'answerQuestion' | 'subagentControl' | 'taskStop' | 'attachFile' | 'attachImage'
   | 'pasteImage' | 'removeImage' | 'openFile' | 'viewPatch' | 'viewOutput' | 'openSettings' | 'openExternal'
   | 'confirmAuto' | 'modeCardAction' | 'editQueued' | 'removeQueued' | 'retrySend' | 'shellGateDecision'
-  | 'transcriptAction';
+  | 'transcriptAction' | 'trustDecision' | 'connectionAction';
 
 export type ExtensionMessageType =
   | 'reset' | 'status' | 'env' | 'items' | 'item' | 'delta' | 'subagentStep' | 'subagentDelta' | 'approval'
@@ -16,7 +16,8 @@ export type ExtensionMessageType =
   | 'turnEnded' | 'usage' | 'contextUsage' | 'tokenUsage' | 'todos' | 'models' | 'sessionSetting' | 'skills'
   | 'tasks' | 'history' | 'showPanel' | 'focusModel' | 'focusMode' | 'focusRewind' | 'focusComposer'
   | 'fileSuggestions' | 'images' | 'insertText' | 'prefill' | 'notice' | 'setupCard' | 'autoConfirm'
-  | 'modeCard' | 'composerQueue' | 'turnSummary' | 'transcriptLine' | 'shellGate';
+  | 'modeCard' | 'composerQueue' | 'turnSummary' | 'transcriptLine' | 'shellGate'
+  | 'connection' | 'trustCard';
 
 export type PanelMessage = { type: PanelMessageType; [key: string]: unknown };
 export type ExtensionMessage = { type: ExtensionMessageType; [key: string]: unknown };

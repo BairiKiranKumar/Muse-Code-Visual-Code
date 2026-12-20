@@ -3,7 +3,7 @@
 /** Muse Code (unofficial): a VS Code front end for Meta's Muse Code CLI. */
 const vscode = require('vscode');
 const cli = require('./src/host/cli');
-const { HostManager, config, workspaceRoot, executable } = require('./src/host');
+const { HostManager, config, workspaceRoot, executable, hasWorkspace } = require('./src/host');
 const { ChatController, documentProvider, editorSelectionRef, REVIEW_SCHEME } = require('./src/chat/controller');
 const { updateStatusBar: refreshStatusBar } = require('./src/status/status-bar');
 const feedback = require('./src/shared/feedback');
@@ -15,6 +15,8 @@ let output;
 let statusBar;
 let sidebar;
 let tabCount = 0;
+let selectionTimer = null;
+let recheckTimer = null;
 
 const target = () => (host.active && host.controllers.has(host.active) ? host.active : sidebar);
 
@@ -42,7 +44,8 @@ async function openTab(prefill) {
     { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [media] }
   );
   panel.iconPath = vscode.Uri.joinPath(media, 'activity.svg');
-  const controller = new ChatController(host.context, host, { isTab: true, prefill });
+  const folder = workspaceRoot();
+  const controller = new ChatController(host.context, host, { isTab: true, prefill, workspaceFolder: folder });
   controller.attachWebview(panel.webview, panel);
   host.active = controller;
   panel.onDidChangeViewState((e) => {
@@ -111,21 +114,40 @@ function decideActiveDiff(decision) {
 }
 
 async function withSelection(text) {
-  const reference = editorSelectionRef(vscode.window.activeTextEditor);
+  const reference = editorSelectionRef(vscode.window.activeTextEditor, target().chatRoot || workspaceRoot());
   await target().reveal(`${reference}${text}`);
 }
 
+function scheduleSelectionStatus() {
+  if (selectionTimer) clearTimeout(selectionTimer);
+  selectionTimer = setTimeout(() => {
+    for (const c of host.controllers) {
+      if (host.controllerVisible(c)) c.postStatus();
+    }
+    updateStatusBar();
+  }, 150);
+}
+
+function scheduleEnvironmentRecheck() {
+  if (recheckTimer) clearTimeout(recheckTimer);
+  recheckTimer = setTimeout(() => { host.recheckEnvironment().catch(() => {}); }, 800);
+}
+
 function activate(context) {
+  const t0 = Date.now();
   output = createRedactingOutput(vscode.window.createOutputChannel('Muse Code'));
   host = new HostManager(context, output);
-  sidebar = new ChatController(context, host);
+  const chatFolder = hasWorkspace() ? workspaceRoot() : '';
+  sidebar = new ChatController(context, host, { workspaceFolder: chatFolder });
   host.active = sidebar;
   host.openTab = openTab;
   host.openTerminal = openTerminal;
   host.onUsage = updateStatusBar;
+  host.showLog = () => output.show(true);
 
   statusBar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 90);
   statusBar.command = 'museCode.openChat';
+  host.applyRememberedUsage();
   updateStatusBar();
   const statusTimer = setInterval(() => updateStatusBar(), 60 * 1000);
 
@@ -174,17 +196,23 @@ function activate(context) {
     command('installCli', installCli),
     command('sendFeedback', () => feedback.sendFeedback(host.context)),
 
-    vscode.window.onDidChangeActiveTextEditor(() => host.broadcastStatus()),
-    vscode.window.onDidChangeTextEditorSelection(() => host.broadcastStatus()),
+    vscode.window.onDidChangeActiveTextEditor(() => scheduleSelectionStatus()),
+    vscode.window.onDidChangeTextEditorSelection(() => scheduleSelectionStatus()),
+    vscode.window.onDidCloseTerminal(() => scheduleEnvironmentRecheck()),
+    vscode.window.onDidChangeWindowState((e) => { if (e.focused) scheduleEnvironmentRecheck(); }),
     vscode.workspace.onDidGrantWorkspaceTrust(() => host.restart()),
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration('museCode.executablePath') || e.affectsConfiguration('museCode.ideTools')) host.restart();
+      else if (e.affectsConfiguration('museCode.connectOnStartup')) host.runStartupConnect().catch(() => {});
       else if (e.affectsConfiguration('museCode')) host.broadcastStatus();
     })
   );
 
-  // No CLI spawns or hook setup here: the first chat sets up review and fetches
-  // usage once it connects, so opening the editor stays fast.
+  setImmediate(() => {
+    host.runStartupConnect().catch(() => {});
+  });
+  const activateMs = Date.now() - t0;
+  if (activateMs > 50) output.appendLine(`activate() took ${activateMs}ms`);
 }
 
 async function deactivate() {

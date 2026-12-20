@@ -56,6 +56,7 @@ class ChatController {
     this.shellGates = new Map();
     this.messageQueue = [];
     this.turnHadShell = false;
+    this.chatRoot = opts.workspaceFolder || '';
     this.approvalHandler = modesApi.approvalHandler.bind(this);
     host.register(this);
   }

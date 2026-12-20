@@ -156,9 +156,19 @@ function maybeSandboxNotice(item) {
 function connectFailed(err) {
     const message = String((err && err.message) || err);
     this.host.output.appendLine(`Connect failed: ${message}`);
-    if (/no muse host found|not found|ENOENT/i.test(message)) this.post({ type: 'setupCard', reason: 'not-found' });
-    else if (/login|auth|unauthori|sign in/i.test(message)) this.post({ type: 'setupCard', reason: 'sign-in' });
-    else this.notice(`Could not connect to Muse Code: ${message}`, true);
+    const state = this.host.connectionState;
+    if (state === 'cliMissing') this.post({ type: 'setupCard', reason: 'not-found' });
+    else if (state === 'signedOut') this.post({ type: 'setupCard', reason: 'sign-in' });
+    else if (state === 'cliTooOld') {
+      this.post({
+        type: 'setupCard',
+        reason: 'update',
+        cliFound: this.host.connectionDetail.cliFound,
+        cliRequired: this.host.connectionDetail.cliRequired,
+      });
+    } else if (state !== 'ready') {
+      this.notice(`Could not connect to Muse Code: ${message}`, true);
+    }
     this.postStatus();
   
 }

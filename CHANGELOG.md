@@ -41,3 +41,12 @@ Lanes still add lines below this summary. Foundation work (F0–F7) is listed un
 - C4: Ask mode gates shell commands via PreToolUse hook with per-chat exact-command allowlist.
 - C5: Composer queue, retry after failed send, resume failure notice, attachments survive failed send (B12, B13).
 - C6: Turn file-change summary with line counts from checkpoints and shell-change warning.
+
+### Connection and usage (Lane B)
+
+- B-1: Connect on `onStartupFinished` with `museCode.connectOnStartup`, remembered usage in the status bar, and queued sends while connecting (B6).
+- B-2: Folder trust is a panel card (`trustCard`); unknown folders start without `--trust-workspace` (B7).
+- B-3: Host connection state machine with timeouts, reconnect backoff, and mid-turn stop message (B8).
+- B-4: Usage pipeline per 5.3 with `usageViewModel`, `observedAtMs`, and CLI `reason` preserved (B10, B11).
+- B-5: Recheck CLI install/sign-in when the terminal closes or the window regains focus (B14).
+- B-6: Chat workspace root pinning, debounced visible-only status posts, and `extensionKind: workspace` (B17, B18).

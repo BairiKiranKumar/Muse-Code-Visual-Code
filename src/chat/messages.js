@@ -32,6 +32,22 @@ async function send(msg) {
     const slash = fmt.parseSlash(prompt);
     if (slash) { await this.handleSlash(slash); return; }
 
+    if (!this.host.isConnectionReady()) {
+      const waitId = `q-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+      this.messageQueue.push({
+        id: waitId,
+        text: prompt || 'See the attached image.',
+        images: imagesForSend,
+        effort: msg.effort,
+        failedAt: 0,
+        waitConnection: true,
+      });
+      this.pendingImages = [];
+      this.postImages();
+      this.postQueue();
+      return;
+    }
+
     let session;
     try { session = await this.ensureSession(); }
     catch (err) {
@@ -44,7 +60,7 @@ async function send(msg) {
 
     const skillMatch = /^\/([\w:-]+)\s*([\s\S]*)$/.exec(prompt);
     const skill = skillMatch && this.skills.find((s) => s.selector === skillMatch[1] || (s.aliases || []).includes(skillMatch[1]));
-    const context = ideContext(prompt);
+    const context = ideContext(prompt, this.chatRoot || workspaceRoot());
     /** @type {object[]} */
     const input = skill
       ? [{ type: 'skill', selector: skill.selector, arguments: skillMatch[2].trim() || undefined }]
@@ -152,6 +168,12 @@ async function handleSlash({ name, args }) {
   } catch (err) { this.notice(`/${name} failed: ${err.message}`, true); }
 }
 
+function queueStatus(q) {
+  if (q.failedAt) return { status: 'failed', statusLabel: 'Send failed' };
+  if (q.waitConnection) return { status: 'waiting', statusLabel: 'Waiting for Muse…' };
+  return { status: 'queued', statusLabel: '' };
+}
+
 function postQueue() {
   this.post({
     type: 'composerQueue',
@@ -159,6 +181,7 @@ function postQueue() {
       id: q.id,
       text: q.text,
       imageCount: (q.images || []).length,
+      ...queueStatus(q),
     })),
   });
 }
@@ -269,11 +292,30 @@ async function fork() {
   
 }
 
+async function flushSendQueue() {
+  if (!this.host.isConnectionReady() || !this.messageQueue.length) return;
+  const toSend = [];
+  const keep = [];
+  for (const q of this.messageQueue) {
+    if (q.waitConnection && !q.failedAt) toSend.push(q);
+    else keep.push(q);
+  }
+  if (!toSend.length) return;
+  this.messageQueue = keep;
+  this.postQueue();
+  for (const item of toSend) {
+    this.pendingImages = [...(item.images || [])];
+    this.postImages();
+    await this.send({ text: item.text, ...(item.effort ? { effort: item.effort } : {}) }).catch(() => {});
+  }
+}
+
 async function flushQueueAfterTurn() {
   if (!this.messageQueue.length) return;
   if (this.running || this.connecting) return;
-  const next = this.messageQueue.shift();
-  if (!next) return;
+  const idx = this.messageQueue.findIndex((q) => !q.waitConnection && !q.failedAt);
+  if (idx < 0) return;
+  const next = this.messageQueue.splice(idx, 1)[0];
   this.postQueue();
   this.pendingImages = [...(next.images || [])];
   this.postImages();
@@ -282,6 +324,7 @@ async function flushQueueAfterTurn() {
 
 module.exports = {
   send,
+  flushSendQueue,
   effortSupported,
   stop,
   planDecision,

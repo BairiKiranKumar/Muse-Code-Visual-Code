@@ -5,44 +5,63 @@ const fmt = require('../shared/format');
 const { WRITE_TOOLS, targetPath, propose, lineStats, callKey } = require('../review/editsim');
 const { hashOf } = require('../security/checkpoints');
 const { config, workspaceRoot, folderOf } = require('../host/config');
+const { requestTimeout, SESSION_OPEN_MS } = require('../host/connection');
 const {
   PROFILES, IMAGE_TYPES, FILE_EXCLUDE, virtualDocs, virtualUri, cap, sanitizeItem, parseArgs, readBytes,
   relative, resolveInWorkspace, ideContext,
 } = require('./shared');
 
+function chatWorkspaceRoot() {
+  return this.chatRoot || workspaceRoot();
+}
+
 async function ensureSession(force) {
     if (this.connecting) return this.connecting;
     if (this.session) return this.session;
-    this.connecting = (async () => {
-      // Hook setup (files, server, self-test) runs beside the connect, not
-      // before it, so the chat opens while it finishes in the background.
-      if (this.host.consent === 'yes' && this.host.reviewState !== 'on') this.host.setUpReview().catch(() => {});
-      const client = await this.host.ensureClient(force);
-      let session = null;
-      if (this.sessionId) {
-        try { session = await this.openSession(client, this.sessionId); }
-        catch (err) {
-          const failedId = this.sessionId;
-          this.post({
-            type: 'transcriptLine',
-            text: `Could not resume the last chat (${err.message}). It stays in history — open it from /history or start a new chat.`,
-            actions: [{ id: 'openHistory', label: 'Open history' }],
-          });
-          this.host.output.appendLine(`Resume failed (${err.message}); starting a new chat (was ${failedId}).`);
-        }
+    if (!this.host.isConnectionReady() && !force) {
+      await this.host.runStartupConnect({ force: true }).catch(() => {});
+      if (!this.host.isConnectionReady()) throw this.host.connectError || new Error('Muse is not connected yet.');
+    }
+    return this.openChatSession(force);
+}
+
+async function ensureSessionAfterHostReady() {
+  if (this.session) return this.session;
+  if (!this.host.isConnectionReady()) return null;
+  return this.openChatSession(false);
+}
+
+async function openChatSession(force) {
+  if (this.connecting) return this.connecting;
+  this.connecting = (async () => {
+    if (this.host.consent === 'yes' && this.host.reviewState !== 'on') this.host.setUpReview().catch(() => {});
+    const client = await this.host.ensureClient(force);
+    if (!this.chatRoot) this.chatRoot = chatWorkspaceRoot.call(this);
+    let session = null;
+    if (this.sessionId) {
+      try {
+        session = await requestTimeout(this.openSession(client, this.sessionId), SESSION_OPEN_MS, 'Session open timed out');
+      } catch (err) {
+        const failedId = this.sessionId;
+        this.post({
+          type: 'transcriptLine',
+          text: `Could not resume the last chat (${err.message}). It stays in history — open it from /history or start a new chat.`,
+          actions: [{ id: 'openHistory', label: 'Open history' }],
+        });
+        this.host.output.appendLine(`Resume failed (${err.message}); starting a new chat (was ${failedId}).`);
       }
-      if (!session) {
-        this.sessionId = '';
-        this.mode = this.savedMode('');
-        session = await this.openSession(client);
-      }
-      await this.attachSession(session);
-      return session;
-    })();
-    this.postStatus();
-    try { return await this.connecting; }
-    finally { this.connecting = null; this.postStatus(); }
-  
+    }
+    if (!session) {
+      this.sessionId = '';
+      this.mode = this.savedMode('');
+      session = await requestTimeout(this.openSession(client), SESSION_OPEN_MS, 'Session open timed out');
+    }
+    await this.attachSession(session);
+    return session;
+  })();
+  this.postStatus();
+  try { return await this.connecting; }
+  finally { this.connecting = null; this.postStatus(); }
 }
 
 async function openSession(client, sessionId) {
@@ -51,7 +70,7 @@ async function openSession(client, sessionId) {
       const base = { ...(cfg ? { config: cfg } : {}) };
       if (sessionId) return client.resumeSession({ ...base, sessionId, onApproval: this.approvalHandler });
       const modelId = (config().get('model') || '').trim();
-      return client.startSession({ ...base, workspaceRoot: workspaceRoot(), ...(modelId ? { modelId } : {}) });
+      return client.startSession({ ...base, workspaceRoot: chatWorkspaceRoot.call(this), ...(modelId ? { modelId } : {}) });
     };
     try { return await open(extra); }
     catch (err) {
@@ -174,8 +193,24 @@ function hostClosed() {
   
 }
 
+function onHostStoppedMidTurn(wasRunning) {
+  if (!wasRunning) return;
+  this.post({
+    type: 'item',
+    item: {
+      itemId: `host-stop-${Date.now()}`,
+      kind: 'system',
+      text: 'Muse stopped before this reply finished. Your chat is saved.',
+      actions: [{ id: 'retryTurn', label: 'Try again' }],
+    },
+  });
+}
+
 module.exports = {
+  chatWorkspaceRoot,
   ensureSession,
+  ensureSessionAfterHostReady,
+  openChatSession,
   openSession,
   attachSession,
   servedHistory,
@@ -183,4 +218,5 @@ module.exports = {
   autoTitle,
   replay,
   hostClosed,
+  onHostStoppedMidTurn,
 };

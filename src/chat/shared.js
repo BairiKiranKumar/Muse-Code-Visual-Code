@@ -64,25 +64,39 @@ function readBytes(file) {
   }
 }
 
-const relative = (file) => vscode.workspace.asRelativePath(file, false);
-const resolveInWorkspace = (file) => (path.isAbsolute(file) ? file : path.join(workspaceRoot(), file));
+function relativeToRoot(uri, root) {
+  if (root) {
+    const folder = vscode.workspace.getWorkspaceFolder(uri);
+    const rel = folder ? path.relative(folder.uri.fsPath, uri.fsPath).replace(/\\/g, '/') : '';
+    if (rel && !rel.startsWith('..')) return rel;
+  }
+  return vscode.workspace.asRelativePath(uri, false);
+}
 
-function editorSelectionRef(editor) {
-  if (!editor || !folderOf(editor.document.uri)) return '';
-  const rel = relative(editor.document.uri);
+const relative = (file) => vscode.workspace.asRelativePath(file, false);
+const resolveInWorkspace = (file, root) => (path.isAbsolute(file) ? file : path.join(root || workspaceRoot(), file));
+
+function editorSelectionRef(editor, root) {
+  if (!editor) return '';
+  const docRoot = folderOf(editor.document.uri);
+  if (!docRoot) return '';
+  if (root && docRoot !== root && !editor.document.uri.fsPath.startsWith(root + path.sep)) return '';
+  const rel = relativeToRoot(editor.document.uri, root || docRoot);
   const s = editor.selection;
   if (s.isEmpty) return `@${rel} `;
   const end = s.end.character === 0 && s.end.line > s.start.line ? s.end.line : s.end.line + 1;
   return `@${rel}#L${s.start.line + 1}-${end} `;
 }
 
-function ideContext(prompt) {
+function ideContext(prompt, chatRoot) {
   const parts = [];
   const max = Math.max(0, Number(config().get('maxContextChars')) || 0);
+  const root = chatRoot || workspaceRoot();
   const editor = vscode.window.activeTextEditor;
-  if (config().get('includeEditorContext') && editor && folderOf(editor.document.uri)) {
+  const editorRoot = editor && folderOf(editor.document.uri);
+  if (config().get('includeEditorContext') && editor && editorRoot && (!root || editorRoot === root || editor.document.uri.fsPath.startsWith(root + path.sep))) {
     const doc = editor.document;
-    const rel = relative(doc.uri);
+    const rel = relativeToRoot(doc.uri, root);
     parts.push(`Active file: ${rel} (language: ${doc.languageId})`);
     const s = editor.selection;
     if (!s.isEmpty && max) {
@@ -95,8 +109,9 @@ function ideContext(prompt) {
   }
   const roots = workspaceFolderPaths();
   const openRoots = roots.length ? roots : (folderOf(vscode.Uri.file(workspaceRoot())) ? [workspaceRoot()] : []);
+  const mentionRoots = root ? [root] : openRoots;
   for (const mention of fmt.lineMentions(prompt).slice(0, 10)) {
-    const resolved = resolveCandidatePath(mention.path, openRoots);
+    const resolved = resolveCandidatePath(mention.path, mentionRoots);
     if (!resolved.ok) continue;
     const file = resolved.path;
     if (!folderOf(vscode.Uri.file(file))) continue;
@@ -111,5 +126,5 @@ function ideContext(prompt) {
 module.exports = {
   PROFILES, IMAGE_TYPES, FILE_EXCLUDE, REVIEW_SCHEME,
   virtualDocs, docsChanged, documentProvider, virtualUri,
-  cap, sanitizeItem, parseArgs, readBytes, relative, resolveInWorkspace, editorSelectionRef, ideContext,
+  cap, sanitizeItem, parseArgs, readBytes, relative, relativeToRoot, resolveInWorkspace, editorSelectionRef, ideContext,
 };

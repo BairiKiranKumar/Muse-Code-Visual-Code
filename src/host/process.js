@@ -5,6 +5,7 @@ const cli = require('./cli');
 const { config, workspaceRoot, executable, ideHandlers } = require('./config');
 const { startIdeTools } = require('./idetools');
 const { registerSecret } = require('../security/redact');
+const { requestTimeout, HOST_START_MS, onHostProcessEnded } = require('./connection');
 
 async function loadSdk() {
     const entry = process.env.MUSE_CODE_SDK_PATH
@@ -53,7 +54,7 @@ async function ensureClient(force) {
       const isPath = (exe.includes('/') || exe.includes('\\')) && !/\.cmd$/i.test(exe);
       const root = workspaceRoot();
       this.trusted = await this.decideTrust(root);
-      const client = await sdk.MuseClient.spawn({
+      const spawnPromise = sdk.MuseClient.spawn({
         museBin: isPath ? exe : undefined,
         args: this.serveArgs(),
         cwd: root,
@@ -61,21 +62,26 @@ async function ensureClient(force) {
         capabilities: { experimentalApi: true },
         onStderr: (chunk) => this.output.append(String(chunk)),
       });
+      const client = await requestTimeout(spawnPromise, HOST_START_MS, 'Host start timed out');
       try { this.sandboxMissing = client.initializeResult.sandboxAvailability === 'unavailable'; } catch {}
       client.onNotification((n) => {
-        if (n.method === 'usage/changed' && n.params) this.setUsage(n.params.usage || n.params);
+        if (n.method === 'usage/changed' && n.params) this.onUsageChanged(n.params);
         if (n.method === 'skill/changed') for (const c of this.controllers) c.refreshSkills().catch(() => {});
       });
       client.closed.then(() => {
         if (this.client !== client) return;
         this.client = null;
-        for (const c of this.controllers) c.hostClosed();
+        this.usageRefreshDone = false;
+        let running = false;
+        for (const c of this.controllers) {
+          if (c.running) running = true;
+          c.hostClosed();
+        }
+        onHostProcessEnded.call(this, running).catch(() => {});
       }).catch(() => {});
       this.client = client;
       this.lastConnectFailure = 0;
       this.broadcastEnv();
-      // Usage limits load lazily now that a host is up, not during activation.
-      if (!this.usage) this.fetchCliUsage().then((u) => { if (u && !this.usage) this.setUsage(u); }).catch(() => {});
       return client;
     })();
     try { return await this.spawning; }
@@ -87,10 +93,13 @@ async function ensureClient(force) {
 async function restart() {
     const client = this.client;
     this.client = null;
+    this.usageRefreshDone = false;
     this.lastConnectFailure = 0;
     for (const c of this.controllers) c.hostClosed();
     if (client) { try { await client.close(); } catch {} }
-    for (const c of this.controllers) if (c.webview) c.ensureSession().catch((err) => c.connectFailed(err));
+    if (this.connectionState === 'ready' || config().get('connectOnStartup', true)) {
+      this.runStartupConnect().catch(() => {});
+    }
   
 }
 

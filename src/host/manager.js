@@ -7,6 +7,7 @@ const reviewSetup = require('./review-setup');
 const trust = require('./trust');
 const processApi = require('./process');
 const usageApi = require('./usage');
+const connectionApi = require('./connection');
 
 class HostManager {
   constructor(context, output) {
@@ -15,14 +16,25 @@ class HostManager {
     this.client = null;
     this.spawning = null;
     this.trusted = false;
+    this.trustPendingRoot = '';
     this.sandboxMissing = false;
     this.usage = null;
     this.usageFetch = null;
+    this.usageRefreshDone = false;
+    this.usageLoadReason = '';
+    this.usageRememberedAt = 0;
+    this.accountHash = '';
     this.controllers = new Set();
     this.owners = new Map();
     this.lastConnectFailure = 0;
     this.connectError = null;
     this.ide = null;
+    this.connectionState = 'starting';
+    this.connectionDetail = {};
+    this.reconnectAttempt = 0;
+    this.lastHealthyAt = 0;
+    this.cliVersion = '';
+    this.startupTask = null;
 
     const storage = context.globalStorageUri.fsPath;
     this.hookDir = path.join(storage, 'review');
@@ -38,8 +50,21 @@ class HostManager {
   register(controller) { this.controllers.add(controller); }
   unregister(controller) { this.controllers.delete(controller); }
   broadcast(message) { for (const c of this.controllers) c.post(message); }
-  broadcastStatus() { for (const c of this.controllers) c.postStatus(); }
-  broadcastEnv() { for (const c of this.controllers) c.postEnv(); }
+  broadcastStatus() { for (const c of this.controllers) this.postStatusIfVisible(c); }
+  broadcastEnv() { for (const c of this.controllers) this.postEnvIfVisible(c); }
+  postStatusIfVisible(controller) {
+    if (!this.controllerVisible(controller)) return;
+    controller.postStatus();
+  }
+  postEnvIfVisible(controller) {
+    if (!this.controllerVisible(controller)) return;
+    controller.postEnv();
+  }
+  controllerVisible(controller) {
+    if (!controller || !controller.container) return Boolean(controller && controller.webview);
+    if (controller.isTab) return controller.container.active;
+    return controller.container.visible;
+  }
 }
 
 Object.assign(
@@ -48,6 +73,7 @@ Object.assign(
   trust,
   processApi,
   usageApi,
+  connectionApi,
 );
 
 module.exports = { HostManager };

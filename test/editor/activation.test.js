@@ -3,7 +3,7 @@ const assert = require('assert');
 const vscode = require('vscode');
 
 exports.run = async function () {
-  const ext = vscode.extensions.getExtension('muse-local.muse-code');
+  const ext = vscode.extensions.getExtension('KiranKumarBairi.muse-code');
   assert.ok(ext, 'extension should be discovered');
   await ext.activate();
   const cmds = await vscode.commands.getCommands(true);

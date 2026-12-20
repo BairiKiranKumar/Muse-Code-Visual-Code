@@ -117,11 +117,12 @@ test('statusBarInfo formats status text and rich markdown tooltip', () => {
   const now = new Date(2026, 11, 19, 22, 43).getTime();
   const empty = fmt.statusBarInfo(null, null, now);
   assert.equal(empty.text, '$(sparkle) Muse');
-  assert.equal(empty.tooltip, 'Open Muse Code chat');
+  assert.equal(empty.tooltip, 'Connecting to Muse Code');
 
   const usage = {
     tier: 'Muse Code High Usage',
-    asOfMs: now,
+    observedAtMs: now,
+    tierName: 'Muse Code High Usage',
     window: { usedPercent: 20, resetsAtMs: now + (4 * 60 + 6) * 60000, windowDurationMins: 300 },
     weekly: { usedPercent: 16, resetsAtMs: now + (49 * 60) * 60000 },
   };
@@ -130,5 +131,5 @@ test('statusBarInfo formats status text and rich markdown tooltip', () => {
   assert.match(info.tooltip, /\$\(sparkle\) \*\*Muse Code Usage\*\* · Muse Code High Usage/);
   assert.match(info.tooltip, /5-hour used: ■■□□□□□□□□ \*\*20%\*\* — resets in 4h 6m \(12\/20, 02:49\)/);
   assert.match(info.tooltip, /Weekly used: ■■□□□□□□□□ \*\*16%\*\* — resets in 2d 1h \(12\/21, 23:43\)/);
-  assert.match(info.tooltip, /As of 12\/19, 22:43/);
+  assert.match(info.tooltip, /As of 22:43/);
 });
