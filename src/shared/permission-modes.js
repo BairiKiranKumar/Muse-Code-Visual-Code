@@ -20,7 +20,7 @@ const MODE_LABELS = {
 };
 
 const MODE_DESCRIPTIONS = {
-  ask: 'Muse shows a diff before each file edit. Muse decides when to ask about shell commands. Protected files and new network addresses need your approval.',
+  ask: 'Muse shows a diff before each file edit. Muse decides when to ask about shell commands and other sensitive actions.',
   accept: 'File edits are written without asking (checkpoints still apply when edit review is on). Shell commands follow Muse\'s own rules; other sensitive actions still ask.',
   plan: 'Read-only: Muse cannot edit files or run shell commands until you approve a plan.',
   auto: 'Muse runs edits, shell commands, and network access without asking. Checkpoints apply to file edits when edit review is on. Requires one-time confirmation.',
@@ -31,8 +31,9 @@ const AUTO_CONFIRM_DETAIL =
 
 const SHELL_TOOL_NAMES = new Set(['powershell', 'bash', 'shell', 'sh', 'zsh']);
 
-const SANDBOX_SETUP_TRANSCRIPT =
-  'Muse cannot run commands until its sandbox is set up. Run `muse sandbox setup` (use `muse sandbox --help` for your platform).';
+const SANDBOX_SETUP_TRANSCRIPT = process.platform === 'win32'
+  ? 'Muse cannot run commands until its sandbox is set up. Run `muse sandbox windows setup` in an administrator terminal, then try again.'
+  : 'Muse cannot run commands until its sandbox is set up. Run `muse sandbox --help` to see the setup steps for your system.';
 
 function isShellTool(toolName) {
   return SHELL_TOOL_NAMES.has(String(toolName || '').toLowerCase());
