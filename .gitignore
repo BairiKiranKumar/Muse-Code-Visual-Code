@@ -1,2 +1,3 @@
 node_modules/
-source/media/dist/
+media/dist/
+*.vsix
