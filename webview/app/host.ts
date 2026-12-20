@@ -8,7 +8,20 @@ declare function acquireVsCodeApi(): { postMessage(message: unknown): void };
 const vscode = acquireVsCodeApi();
 export const send = (type: string, extra?: object) => vscode.postMessage({ type, ...extra });
 
-export type View = '' | 'history' | 'usage' | 'subagents' | 'tasks' | 'skills';
+export type View = '' | 'history' | 'usage' | 'subagents' | 'tasks' | 'skills' | 'about';
+export type IdentityInfo = {
+  extensionVersion: string;
+  cliVersion: string;
+  author: string;
+  github: string;
+  linkedin: string;
+  email: string;
+  license: string;
+  repository: string;
+  issues: string;
+  openSourceStatement: string;
+  displayName: string;
+};
 export type Menu = '' | 'more' | 'add' | 'mode' | 'model';
 export type Entry =
   | { key: string; type: 'item'; item: any; raw: string; output: string }
@@ -35,6 +48,7 @@ export const state = {
   activeFile: '', selectedLines: 0, includeContext: true,
   draft: '', suggest: null as null | { options: Suggestion[]; index: number; start: number },
   announcement: '', pinRequest: 0,
+  identity: null as IdentityInfo | null,
 };
 
 let version = 0;
@@ -287,17 +301,24 @@ const ON: Record<string, (m: any) => void> = {
     pending.clear();
     set({ transcript: [], prompts: [], subagents: {}, context: null, tokens: '', todos: [], title: 'New chat', pinRequest: state.pinRequest + 1 });
   },
-  status: (m) => set({
-    mode: m.mode || state.mode,
-    sessionId: m.sessionId,
-    activeFile: m.activeFile,
-    selectedLines: m.selectedLines,
-    includeContext: m.includeContext,
-    title: m.title || 'New chat',
-    running: Boolean(m.running),
-    connecting: Boolean(m.connecting && !m.connected),
-    ...(m.connected ? { transcript: state.transcript.filter((e) => e.type !== 'setup') } : {}),
-  }),
+  status: (m) => {
+    const wasConnected = !state.connecting && !state.running && state.sessionId;
+    const connecting = Boolean(m.connecting && !m.connected);
+    const running = Boolean(m.running);
+    set({
+      mode: m.mode || state.mode,
+      sessionId: m.sessionId,
+      activeFile: m.activeFile,
+      selectedLines: m.selectedLines,
+      includeContext: m.includeContext,
+      title: m.title || 'New chat',
+      running,
+      connecting,
+      ...(m.connected ? { transcript: state.transcript.filter((e) => e.type !== 'setup') } : {}),
+    });
+    if (m.connected && state.connecting) announce('Connected to Muse');
+    if (running && !state.running) announce('Muse started');
+  },
   env: (m) => set({ reviewOn: m.reviewOn, restricted: m.restricted, banners: m.banners || [] }),
   items: (m) => (Array.isArray(m.items) && m.items.length > 1 ? loadItems(m.items) : m.items.forEach(upsert)),
   item: (m) => upsert(m.item),
@@ -378,6 +399,21 @@ const ON: Record<string, (m: any) => void> = {
   setupCard: (m) => {
     if (!state.transcript.some((e) => e.type === 'setup')) append({ key: nextKey('setup'), type: 'setup', reason: m.reason });
   },
+  identity: (m) => set({
+    identity: {
+      extensionVersion: String(m.extensionVersion || ''),
+      cliVersion: String(m.cliVersion || ''),
+      author: String(m.author || ''),
+      github: String(m.github || ''),
+      linkedin: String(m.linkedin || ''),
+      email: String(m.email || ''),
+      license: String(m.license || ''),
+      repository: String(m.repository || ''),
+      issues: String(m.issues || ''),
+      openSourceStatement: String(m.openSourceStatement || ''),
+      displayName: String(m.displayName || ''),
+    },
+  }),
 };
 
 export function setEffort(effort: string) {

@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   RiAddLine, RiArrowDownLine, RiArrowDownSLine, RiBarChartBoxLine, RiCheckboxCircleFill, RiCheckboxBlankCircleLine, RiErrorWarningFill,
-  RiHistoryLine, RiMoreFill, RiRobot2Line, RiSettings3Line, RiShieldCheckLine, RiSparklingLine, RiStackLine, RiTerminalBoxLine, RiWindowLine,
+  RiHistoryLine, RiInformationLine, RiMoreFill, RiRobot2Line, RiSettings3Line, RiShieldCheckLine, RiSparklingLine, RiStackLine, RiTerminalBoxLine, RiWindowLine,
 } from '@remixicon/react';
 import { AgentThinking } from '@/components/application/agent-thinking/agent-thinking';
 import { Button } from '@/components/base/buttons/button';
@@ -56,6 +56,8 @@ function Header() {
           <MenuRow icon={RiTerminalBoxLine} label="Open Muse in terminal" onSelect={host('openTerminal')} />
           <MenuRow icon={RiShieldCheckLine} label="Check setup" onSelect={host('checkSetup')} />
           <MenuRow icon={RiSettings3Line} label="Settings" onSelect={host('openSettings')} />
+          <DropdownDivider />
+          <MenuRow icon={RiInformationLine} label="About" onSelect={() => showView('about')} />
         </Menu>
       </nav>
     </header>
@@ -103,6 +105,15 @@ function Messages() {
     observer.observe(scroller.current!);
     return () => observer.disconnect();
   }, []);
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const syncTab = () => { el.tabIndex = el.scrollHeight > el.clientHeight + 1 ? 0 : -1; };
+    syncTab();
+    const ro = new ResizeObserver(syncTab);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [transcript]);
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
@@ -187,10 +198,18 @@ function onKeyDown(event: KeyboardEvent) {
     return;
   }
   if (event.key === 'Tab' && event.shiftKey && target === composer.current) { event.preventDefault(); cycleMode(); return; }
-  if (!target.matches('input, textarea') && /^[1-9]$/.test(event.key) && !event.ctrlKey && !event.metaKey && !event.altKey) {
-    const scope = target.closest('[data-prompt]')
-      || [...document.querySelectorAll('#prompts [data-prompt]')].reverse().find((el) => el.querySelector('[data-choice]:not(:disabled)'));
-    scope?.querySelectorAll<HTMLElement>('[data-choice]')[Number(event.key) - 1]?.click();
+  if (event.key === 'Enter' && event.ctrlKey && !event.shiftKey && !event.altKey) {
+    const scope = document.querySelector<HTMLElement>('#prompts [data-prompt]');
+    if (scope?.querySelector('[data-choice]:not(:disabled)')) {
+      scope.querySelector<HTMLElement>('[data-choice]:not(:disabled)')?.focus({ preventScroll: true });
+      event.preventDefault();
+    }
+    return;
+  }
+  const promptScope = target.closest('[data-prompt]');
+  if (promptScope && /^[1-9]$/.test(event.key) && !event.ctrlKey && !event.metaKey && !event.altKey && !target.matches('input, textarea')) {
+    promptScope.querySelectorAll<HTMLElement>('[data-choice]')[Number(event.key) - 1]?.click();
+    event.preventDefault();
     return;
   }
   const group = target.closest('[data-arrows]');

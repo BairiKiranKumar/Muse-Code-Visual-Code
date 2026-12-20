@@ -84,7 +84,8 @@ function ModelMenu() {
   const current = activeModel();
   return (
     <Menu name="model" label="Model and reasoning effort" placement="top end" popoverClassName="w-[300px]"
-      className="max-w-[170px] max-[340px]:hidden"
+      wrapperClassName="max-[340px]:sr-only max-[340px]:absolute max-[340px]:size-px max-[340px]:overflow-hidden"
+      className="max-w-[170px] min-[341px]:max-w-[170px]"
       trigger={<>
         <span className="truncate">{current ? current.displayLabel : 'Model'}</span>
         {effort ? <span className="shrink-0 text-text-tertiary max-[520px]:hidden">{effortName(effort)}</span> : null}
@@ -123,6 +124,11 @@ export function Composer() {
       : selectedLines ? `${plural(selectedLines, 'line')} in ${file}` : file;
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === 'Enter' && event.ctrlKey) {
+      event.preventDefault();
+      document.querySelector<HTMLElement>('#prompts [data-prompt] [data-choice]:not(:disabled)')?.focus();
+      return;
+    }
     if (suggest) {
       const move = { ArrowDown: 1, ArrowUp: -1 }[event.key];
       if (move) {
@@ -171,15 +177,20 @@ export function Composer() {
           <TextareaBase ref={(el) => { composer.current = el; }} id="composer" rows={1} maxRows={9} autoResize value={draft}
             placeholder={running ? 'Add to the running turn…' : 'Message Muse…'}
             fieldClassName="bg-transparent ring-0 px-2 pt-2.5 pb-1"
-            aria-autocomplete="list" aria-controls={suggest ? 'suggest' : undefined} aria-activedescendant={suggest ? `opt${suggest.index}` : undefined}
+            role="combobox" aria-autocomplete="list" aria-expanded={Boolean(suggest)} aria-controls={suggest ? 'suggest' : undefined}
+            aria-activedescendant={suggest ? `opt${suggest.index}` : undefined}
             onChange={(e) => { setDraft(e.target.value); updateSuggest(e.target.value, e.target.selectionStart); }}
             onKeyDown={onKeyDown} onPaste={onPaste} />
           <div className="flex min-w-0 items-center gap-0.5 p-1.5">
-            <Menu name="add" label="Add context" iconOnly trigger={<RiAddLine className="size-[18px]" aria-hidden />}>
+            <Menu name="add" label="Add attachments and more" iconOnly trigger={<RiAddLine className="size-[18px]" aria-hidden />}>
               <DropdownItem onSelect={() => { set({ menu: '' }); send('attachFile'); }}><Row icon={RiAttachment2} name="Attach file" /></DropdownItem>
               <DropdownItem onSelect={() => { set({ menu: '' }); send('attachImage'); }}><Row icon={RiImageAddLine} name="Attach image" /></DropdownItem>
               <DropdownItem onSelect={() => { set({ menu: '' }); insert('@'); requestAnimationFrame(() => updateSuggest(composer.current!.value, composer.current!.selectionStart)); }}>
                 <Row icon={RiAtLine} name="Mention a project file" />
+              </DropdownItem>
+              <DropdownDivider className="max-[340px]:block min-[341px]:hidden" />
+              <DropdownItem className="max-[340px]:flex min-[341px]:hidden" onSelect={() => set({ menu: 'model' })}>
+                <Row name="Model and effort" desc="Opens the model picker" />
               </DropdownItem>
             </Menu>
             <IconButton icon={RiSlashCommands2} label="Commands" className="max-[400px]:hidden"
