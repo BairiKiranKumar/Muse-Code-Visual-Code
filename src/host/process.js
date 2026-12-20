@@ -4,6 +4,7 @@ const { pathToFileURL } = require('url');
 const cli = require('./cli');
 const { config, workspaceRoot, executable, ideHandlers } = require('./config');
 const { startIdeTools } = require('./idetools');
+const { registerSecret } = require('../security/redact');
 
 async function loadSdk() {
     const entry = process.env.MUSE_CODE_SDK_PATH
@@ -26,6 +27,8 @@ function serveArgs() {
 async function sessionConfig() {
     if (!this.trusted || !config().get('ideTools')) return undefined;
     this.ide = this.ide || await startIdeTools(ideHandlers());
+    registerSecret(this.ide.token);
+    registerSecret(`Bearer ${this.ide.token}`);
     return {
       mcpServers: {
         ide: {

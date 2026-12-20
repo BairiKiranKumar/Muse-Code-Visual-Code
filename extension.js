@@ -7,6 +7,7 @@ const { HostManager, config, workspaceRoot, executable } = require('./src/host')
 const { ChatController, documentProvider, editorSelectionRef, REVIEW_SCHEME } = require('./src/chat/controller');
 const { updateStatusBar: refreshStatusBar } = require('./src/status/status-bar');
 const { deleteCheckpoints } = require('./src/security/checkpoints-cmd');
+const { createRedactingOutput } = require('./src/security/redact');
 
 let host;
 let output;
@@ -114,7 +115,7 @@ async function withSelection(text) {
 }
 
 function activate(context) {
-  output = vscode.window.createOutputChannel('Muse Code');
+  output = createRedactingOutput(vscode.window.createOutputChannel('Muse Code'));
   host = new HostManager(context, output);
   sidebar = new ChatController(context, host);
   host.active = sidebar;
