@@ -192,9 +192,12 @@ function activate(context) {
     command('deleteCheckpoints', () => deleteCheckpoints(host)),
     command('resetTrust', () => host.resetTrust()),
     command('checkSetup', checkSetup),
-    command('login', () => openTerminal('login')),
+    command('login', () => host.startPanelLogin().catch(() => openTerminal('login'))),
+    command('logout', () => host.panelLogout().catch(() => openTerminal('logout'))),
     command('installCli', installCli),
     command('sendFeedback', () => feedback.sendFeedback(host.context)),
+    command('exportChat', async () => { await target().reveal(); await target().exportChatMarkdown(); }),
+    command('reviewAllChanges', async () => { await target().reveal(); await target().reviewAllChatChanges(); }),
 
     vscode.window.onDidChangeActiveTextEditor(() => scheduleSelectionStatus()),
     vscode.window.onDidChangeTextEditorSelection(() => scheduleSelectionStatus()),

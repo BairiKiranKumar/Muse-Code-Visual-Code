@@ -10,6 +10,14 @@ Muse Code Panel (Unofficial) 1.0.0 is the first public release: a VS Code front 
 
 Lanes still add lines below this summary. Foundation work (F0–F7) is listed under Security.
 
+- P1: Sign in and sign out from the panel via `account/loginStart` and `account/logout`, with terminal fallback.
+- P2: MCP server list and OAuth sign-in via `mcpServer/list` and `mcpServer/oauthLogin`, with `muse mcp list` / `muse mcp login` fallback; hidden when unsupported.
+- P3: `!command` in the composer runs `session/userShell` and shows a `userShell` row in the transcript.
+- P4: Export chat as Markdown (command and More menu) and **Copy reply** on agent messages.
+- P5: Archive chats in workspace history with a **Show archived** toggle and unarchive.
+- P6: Side questions via `session/sideChat` (`/btw` or More menu), shown in a dismissible card outside the transcript.
+- P7: **Review all changes** opens VS Code’s multi-file diff (`vscode.changes`) from earliest checkpoints per file.
+
 - E1: Marketplace metadata (publisher, author, repository, bugs) and **Muse Code: Send Feedback**.
 - E2: Marketplace README with recorded panel screenshots, modes contract, privacy and limits.
 - E3: Changelog summary, contributing guide, code of conduct, support, and GitHub issue/PR templates.

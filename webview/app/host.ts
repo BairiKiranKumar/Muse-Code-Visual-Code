@@ -17,7 +17,7 @@ export function dismissToast(id: string) {
   set({ toasts: state.toasts.filter((t) => t.id !== id) });
 }
 
-export type View = '' | 'history' | 'usage' | 'subagents' | 'tasks' | 'skills' | 'about';
+export type View = '' | 'history' | 'usage' | 'subagents' | 'tasks' | 'skills' | 'about' | 'mcp';
 export type IdentityInfo = {
   extensionVersion: string;
   cliVersion: string;
@@ -74,6 +74,11 @@ export const state = {
   promptHistory: [] as string[],
   pasteAttachments: [] as { id: string; name: string; text: string }[],
   vscodeDrafts: {} as Record<string, string>,
+  mcpSupported: false,
+  mcpServers: [] as { name: string; transport: string; oauthState: string; needsLogin: boolean }[],
+  showArchivedChats: false,
+  sideChatCapable: true,
+  sideAnswer: null as null | { id: string; question: string; text: string },
 };
 
 let version = 0;
@@ -204,6 +209,7 @@ export function showView(view: View) {
   if (view === 'usage') send('refreshUsage');
   if (view === 'tasks') send('refreshTasks');
   if (view === 'skills') send('refreshSkills');
+  if (view === 'mcp') send('refreshMcp');
 }
 
 /* ---------------- @ and / suggestions ---------------- */
@@ -434,7 +440,13 @@ const ON: Record<string, (m: any) => void> = {
     if (m.connected && wasConnecting) announce('Connected to Muse');
     if (running && !wasRunning) announce('Muse started');
   },
-  env: (m) => set({ reviewOn: m.reviewOn, restricted: m.restricted, banners: m.banners || [] }),
+  env: (m) => set({
+    reviewOn: m.reviewOn,
+    restricted: m.restricted,
+    banners: m.banners || [],
+    ...(m.mcpSupported != null ? { mcpSupported: Boolean(m.mcpSupported) } : {}),
+    ...(m.sideChatCapable != null ? { sideChatCapable: Boolean(m.sideChatCapable) } : {}),
+  }),
   items: (m) => (Array.isArray(m.items) && m.items.length > 1 ? loadItems(m.items) : m.items.forEach(upsert)),
   item: (m) => upsert(m.item),
   delta: (m) => {
@@ -520,7 +532,18 @@ const ON: Record<string, (m: any) => void> = {
   skills: (m) => set({ skills: m.skills || [] }),
   tasks: (m) => set({ tasks: m.tasks || [] }),
   history: (m) => set({ sessions: m.sessions || [] }),
-  showPanel: (m) => showView(m.panel === 'chat' ? '' : m.panel),
+  mcpServers: (m) => set({
+    mcpServers: m.servers || [],
+    mcpSupported: m.supported !== false,
+  }),
+  sideAnswer: (m) => set({
+    sideAnswer: { id: String(m.id || nextKey('side')), question: String(m.question || ''), text: String(m.text || '') },
+  }),
+  showPanel: (m) => {
+    const panel = m.panel === 'chat' ? '' : m.panel;
+    showView(panel as View);
+    if (panel === 'mcp') send('refreshMcp');
+  },
   focusModel: () => set({ view: '', menu: 'model' }),
   focusMode: () => set({ view: '', menu: 'mode' }),
   focusRewind: () => {

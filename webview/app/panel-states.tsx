@@ -26,7 +26,7 @@ function SetupCardBody({ reason, cliFound, cliRequired }: { reason: string; cliF
     ? 'Install Meta’s Muse Code CLI, sign in, then check again.'
     : outdated
       ? `This extension needs Muse CLI ${cliRequired || 'a newer version'}. You have ${cliFound || 'an older build'}.`
-      : 'The CLI needs you to sign in. Finish in the terminal, then check again.';
+      : 'Sign in opens in your browser. You can also use Muse in the terminal.';
   return (
     <div className={cx(CARD, 'max-w-md')}>
       <h2 className="text-headline-medium text-text-primary">{title}</h2>

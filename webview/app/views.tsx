@@ -17,18 +17,22 @@ import { CARD, IconButton, StatusIcon } from './ui';
 import { useDelayed } from './use-delayed';
 
 const TITLES: Record<Exclude<View, ''>, string> = {
-  history: 'Chat history', usage: 'Usage', subagents: 'Subagents', tasks: 'Background tasks', skills: 'Skills', about: 'About',
+  history: 'Chat history', usage: 'Usage', subagents: 'Subagents', tasks: 'Background tasks', skills: 'Skills', mcp: 'MCP servers', about: 'About',
 };
 const Empty = ({ children }: { children: React.ReactNode }) => <p className="p-4 text-center text-body-regular text-text-secondary">{children}</p>;
 
 function History() {
-  const { sessions, sessionQuery } = useApp();
+  const { sessions, sessionQuery, showArchivedChats } = useApp();
   const q = sessionQuery.trim().toLowerCase();
   const list = sessions.filter((s) => !q || s.title.toLowerCase().includes(q));
   let group = '';
   return (
     <>
       <SearchField aria-label="Search chats" placeholder="Search chats" size="small" value={sessionQuery} onChange={(value) => set({ sessionQuery: value })} />
+      <label className="flex cursor-pointer items-center gap-2 px-1 text-body-2-regular text-text-secondary">
+        <input type="checkbox" checked={showArchivedChats} onChange={(e) => { set({ showArchivedChats: e.target.checked }); send('setShowArchived', { show: e.target.checked }); }} />
+        Show archived
+      </label>
       {list.length ? (
         <div className="flex flex-col gap-0.5">
           {list.map((s) => {
@@ -46,6 +50,10 @@ function History() {
                   </button>
                   <IconButton size="xs" icon={RiEditLine} label={`Rename ${s.title}`} tip="Rename"
                     className="opacity-0 group-hover/session:opacity-100 focus-visible:opacity-100" onClick={() => send('rename', { sessionId: s.sessionId })} />
+                  <Button size="xs" variant="secondary" className="opacity-0 group-hover/session:opacity-100 focus-visible:opacity-100"
+                    onClick={() => send('archiveSession', { sessionId: s.sessionId, archived: !s.archived })}>
+                    {s.archived ? 'Unarchive' : 'Archive'}
+                  </Button>
                 </div>
               </div>
             );
@@ -217,7 +225,29 @@ function About() {
   );
 }
 
-const BODIES = { history: History, usage: Usage, subagents: Subagents, tasks: Tasks, skills: Skills, about: About };
+function McpServers() {
+  const { mcpServers, mcpSupported } = useApp();
+  if (!mcpSupported) return <Empty>MCP server listing is not available on this Muse host.</Empty>;
+  return (
+    <>
+      {mcpServers.length ? (
+        <ul className="flex flex-col gap-1">
+          {mcpServers.map((s) => (
+            <li key={s.name} className={cx(CARD, 'flex-row flex-wrap items-center justify-between gap-2')}>
+              <span className="min-w-0">
+                <p className="text-body-medium text-text-primary">{s.name}</p>
+                <p className="text-caption-1-regular text-text-secondary">{s.transport}{s.oauthState ? ` · ${s.oauthState}` : ''}</p>
+              </span>
+              {s.needsLogin ? <Button size="xs" onClick={() => send('mcpLogin', { server: s.name })}>Sign in</Button> : null}
+            </li>
+          ))}
+        </ul>
+      ) : <Empty>No MCP servers configured.</Empty>}
+    </>
+  );
+}
+
+const BODIES = { history: History, usage: Usage, subagents: Subagents, tasks: Tasks, skills: Skills, mcp: McpServers, about: About };
 
 export function FullView({ view }: { view: Exclude<View, ''> }) {
   const ref = useRef<HTMLElement>(null);

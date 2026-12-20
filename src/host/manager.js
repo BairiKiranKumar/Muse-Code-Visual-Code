@@ -8,6 +8,7 @@ const trust = require('./trust');
 const processApi = require('./process');
 const usageApi = require('./usage');
 const connectionApi = require('./connection');
+const authApi = require('./auth');
 
 class HostManager {
   constructor(context, output) {
@@ -35,6 +36,13 @@ class HostManager {
     this.lastHealthyAt = 0;
     this.cliVersion = '';
     this.startupTask = null;
+    this.authLoginPending = false;
+    this.loginWaiter = null;
+    this.loginWaiterResolve = null;
+    this.loginWaiterCleanup = null;
+    this.userShellCapable = false;
+    this.mcpListCapable = false;
+    this.sideChatCapable = false;
 
     const storage = context.globalStorageUri.fsPath;
     this.hookDir = path.join(storage, 'review');
@@ -74,6 +82,7 @@ Object.assign(
   processApi,
   usageApi,
   connectionApi,
+  authApi,
 );
 
 module.exports = { HostManager };

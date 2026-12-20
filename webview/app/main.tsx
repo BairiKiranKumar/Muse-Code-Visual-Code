@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   RiAddLine, RiArrowDownLine, RiArrowDownSLine, RiBarChartBoxLine, RiCheckboxCircleFill, RiCheckboxBlankCircleLine, RiErrorWarningFill,
-  RiHistoryLine, RiInformationLine, RiMoreFill, RiRobot2Line, RiSettings3Line, RiShieldCheckLine, RiSparklingLine, RiStackLine, RiTerminalBoxLine, RiWindowLine,
+  RiHistoryLine, RiInformationLine, RiMoreFill, RiPlugLine, RiRobot2Line, RiSettings3Line, RiShieldCheckLine, RiSparklingLine, RiStackLine, RiTerminalBoxLine, RiWindowLine, RiLogoutBoxLine, RiDownloadLine, RiQuestionLine, RiGitMergeLine, RiCloseLine,
 } from '@remixicon/react';
 import { AgentThinking } from '@/components/application/agent-thinking/agent-thinking';
 import { Button } from '@/components/base/buttons/button';
@@ -36,7 +36,7 @@ function MenuRow({ icon: RowIcon, label, onSelect }: { icon: Icon; label: string
 }
 
 function Header() {
-  const { title, view } = useApp();
+  const { title, view, mcpSupported, sideChatCapable } = useApp();
   const host = (type: string) => () => { set({ menu: '' }); send(type); };
   const history = () => showView(view === 'history' ? '' : 'history');
   return (
@@ -54,8 +54,14 @@ function Header() {
           <MenuRow icon={RiRobot2Line} label="Subagents" onSelect={() => showView('subagents')} />
           <MenuRow icon={RiStackLine} label="Background tasks" onSelect={() => showView('tasks')} />
           <MenuRow icon={RiSparklingLine} label="Skills" onSelect={() => showView('skills')} />
+          {mcpSupported ? <MenuRow icon={RiPlugLine} label="MCP servers" onSelect={() => showView('mcp')} /> : null}
+          <DropdownDivider />
+          <MenuRow icon={RiDownloadLine} label="Export chat as Markdown" onSelect={host('exportChat')} />
+          <MenuRow icon={RiGitMergeLine} label="Review all changes" onSelect={host('reviewAllChanges')} />
+          {sideChatCapable ? <MenuRow icon={RiQuestionLine} label="Ask a side question" onSelect={() => { const t = window.prompt('Side question (not added to chat):'); if (t) { send('askSideQuestion', { text: t }); } }} /> : null}
           <DropdownDivider />
           <MenuRow icon={RiTerminalBoxLine} label="Open Muse in terminal" onSelect={host('openTerminal')} />
+          <MenuRow icon={RiLogoutBoxLine} label="Sign out" onSelect={host('logout')} />
           <MenuRow icon={RiShieldCheckLine} label="Check setup" onSelect={host('checkSetup')} />
           <MenuRow icon={RiSettings3Line} label="Settings" onSelect={host('openSettings')} />
           <DropdownDivider />
@@ -81,6 +87,21 @@ function Banners() {
   );
 }
 
+function SideAnswerCard() {
+  const { sideAnswer } = useApp();
+  if (!sideAnswer) return null;
+  return (
+    <div className={cx(CARD, 'mx-2 shrink-0 gap-2')}>
+      <div className="flex items-start justify-between gap-2">
+        <h2 className="text-body-medium text-text-primary">Side answer</h2>
+        <IconButton icon={RiCloseLine} label="Dismiss" size="xs" onClick={() => set({ sideAnswer: null })} />
+      </div>
+      <p className="text-caption-1-regular text-text-secondary">{sideAnswer.question}</p>
+      <p className="text-body-regular whitespace-pre-wrap text-text-primary">{sideAnswer.text}</p>
+    </div>
+  );
+}
+
 function ConnectionBar() {
   const { connectionState, connectionMessage } = useApp();
   if (connectionState !== 'reconnecting' && connectionState !== 'starting') return null;
@@ -97,7 +118,7 @@ function EmptyState({ connecting }: { connecting: boolean }) {
     <section className="flex flex-1 flex-col items-center justify-center gap-3 py-6 text-center">
       <h2 className="text-title-3-medium text-text-primary">{connecting ? 'Connecting to Muse…' : 'What should Muse work on?'}</h2>
       <p className="max-w-[34ch] text-body-regular leading-7 text-text-secondary [@media(max-height:440px)]:hidden">
-        Type <Kbd>@</Kbd> to mention a file, <Kbd>/</Kbd> for commands, and press <Kbd>Shift</Kbd> <Kbd>Tab</Kbd> to change mode.
+        Type <Kbd>@</Kbd> for files, <Kbd>/</Kbd> for commands, <Kbd>!</Kbd> for shell, <Kbd>/btw</Kbd> for a side question, and <Kbd>Shift</Kbd> <Kbd>Tab</Kbd> for mode.
       </p>
     </section>
   );
@@ -269,6 +290,7 @@ function App() {
           <div className="mx-auto flex w-full max-w-2xl flex-col gap-2">
             <ToastStack />
             {!blocked ? <>
+              <SideAnswerCard />
               <Todos />
               <AutoConfirmDialog />
               <ModeDecisionCard />

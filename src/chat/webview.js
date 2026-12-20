@@ -112,7 +112,15 @@ function postEnv() {
     if (this.host.contributorModeOn()) {
       add('contributor', 'Contributor mode is on: Meta may use your chats to improve its products.', [{ id: 'contributorOff', label: 'Turn off here' }]);
     }
-    this.post({ type: 'env', banners, restricted: !vscode.workspace.isTrusted, reviewOn: this.host.reviewState === 'on' });
+    this.post({
+      type: 'env',
+      banners,
+      restricted: !vscode.workspace.isTrusted,
+      reviewOn: this.host.reviewState === 'on',
+      mcpSupported: this.mcpSupported,
+      sideChatCapable: this.host.sideChatCapable !== false,
+      userShellCapable: this.host.userShellCapable,
+    });
   
 }
 
@@ -222,7 +230,7 @@ async function onMessage(msg) {
         } else if (msg.actionId === 'reviewTurn' && msg.turnId) {
           const users = this.allItems().filter((i) => i.kind === 'userMessage' && i.turnId === msg.turnId);
           const item = users[users.length - 1];
-          if (item) await this.openEditDiffForTurn(msg.turnId).catch((err) => this.notice(err.message, true));
+          if (item) await this.reviewTurnChanges(msg.turnId).catch((err) => this.notice(err.message, true));
         } else if (msg.actionId === 'rewindTurn' && msg.turnId) {
           const users = this.allItems().filter((i) => i.kind === 'userMessage' && i.turnId === msg.turnId);
           const item = users[users.length - 1];
@@ -241,6 +249,15 @@ async function onMessage(msg) {
       case 'resume': await this.resume(msg.sessionId); break;
       case 'rename': await this.rename(msg.sessionId || this.sessionId); break;
       case 'loadSessions': await this.loadSessions(); break;
+      case 'setShowArchived': await this.setShowArchived(Boolean(msg.show)); break;
+      case 'archiveSession': await this.archiveSession(msg.sessionId, Boolean(msg.archived)); break;
+      case 'refreshMcp': await this.refreshMcp(); break;
+      case 'mcpLogin': await this.mcpLogin(msg.server); break;
+      case 'exportChat': await this.exportChatMarkdown(); break;
+      case 'copyReply': await this.copyReply(msg.itemId); break;
+      case 'askSideQuestion': await this.askSideQuestion(msg.text); break;
+      case 'reviewAllChanges': await this.reviewAllChatChanges(); break;
+      case 'dismissSideAnswer': break;
       case 'setModel': await this.setModel(msg.modelId); break;
       case 'setEffort': await this.setEffort(msg.effort); break;
       case 'refreshUsage': await this.refreshUsage(true); break;
@@ -250,7 +267,12 @@ async function onMessage(msg) {
       case 'openTerminal': this.host.openTerminal(); break;
       case 'checkSetup': await vscode.commands.executeCommand('museCode.checkSetup'); break;
       case 'installCli': await vscode.commands.executeCommand('museCode.installCli'); break;
-      case 'login': this.host.openTerminal('login'); break;
+      case 'login':
+        this.host.startPanelLogin().catch((err) => this.notice(err.message, true));
+        break;
+      case 'logout':
+        this.host.panelLogout().catch((err) => this.notice(err.message, true));
+        break;
       case 'recheck':
         this.host.lastConnectFailure = 0;
         try {

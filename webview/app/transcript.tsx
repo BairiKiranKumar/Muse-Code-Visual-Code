@@ -188,7 +188,14 @@ function AgentMessageBody({ itemId }: { itemId: string }) {
   );
   if (!entry) return null;
   const text = entry.raw || entry.item.text || '';
-  return text ? <><h2 className="sr-only">Muse</h2><Markdown text={text} blockKey={itemId} /></> : null;
+  return text ? (
+    <div className="group/agent flex w-full flex-col gap-1">
+      <h2 className="sr-only">Muse</h2>
+      <Markdown text={text} blockKey={itemId} />
+      <Button size="xs" variant="secondary" className="w-fit opacity-0 group-hover/agent:opacity-100 focus-visible:opacity-100"
+        onClick={() => send('copyReply', { itemId })}>Copy reply</Button>
+    </div>
+  ) : null;
 }
 
 /** Returns null for items with nothing to show. */
@@ -334,7 +341,7 @@ export const TranscriptEntry = memo(function TranscriptEntry({ entry, sub }: { e
     const title = missing ? 'Muse Code CLI not found' : outdated ? 'Update Muse Code CLI' : 'Sign in to Muse Code';
     const body = missing ? 'Install Meta’s Muse Code CLI, sign in, then check again.'
       : outdated ? 'This extension needs a newer Muse CLI. Update, then check again.'
-        : 'The CLI needs you to sign in. Finish in the terminal, then check again.';
+        : 'Sign in opens in your browser. You can also use Muse in the terminal.';
     return (
       <div className={CARD}>
         <h2 className="text-headline-medium text-text-primary">{title}</h2>

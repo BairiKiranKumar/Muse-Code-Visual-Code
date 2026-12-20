@@ -11,6 +11,11 @@ const shellGate = require('./shell-gate');
 const history = require('./history');
 const attachments = require('./attachments');
 const webview = require('./webview');
+const userShell = require('./user-shell');
+const mcpServers = require('./mcp-servers');
+const exportChat = require('./export-chat');
+const sideQuestion = require('./side-question');
+const reviewAll = require('./review-all');
 const {
   documentProvider, editorSelectionRef, REVIEW_SCHEME, PROFILES, sanitizeItem,
 } = require('./shared');
@@ -56,6 +61,8 @@ class ChatController {
     this.shellGates = new Map();
     this.messageQueue = [];
     this.turnHadShell = false;
+    this.mcpSupported = false;
+    this.showArchivedChats = false;
     this.chatRoot = opts.workspaceFolder || '';
     this.approvalHandler = modesApi.approvalHandler.bind(this);
     host.register(this);
@@ -76,6 +83,11 @@ Object.assign(
   history,
   attachments,
   webview,
+  userShell,
+  mcpServers,
+  exportChat,
+  sideQuestion,
+  reviewAll,
 );
 
 module.exports = {

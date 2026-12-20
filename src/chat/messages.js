@@ -29,6 +29,8 @@ async function send(msg) {
       this.flushQueueAfterTurn();
       return;
     }
+    if (this.tryUserShellPrompt && this.tryUserShellPrompt(prompt)) return;
+    if (this.trySideSlash && this.trySideSlash(prompt)) return;
     const slash = fmt.parseSlash(prompt);
     if (slash) { await this.handleSlash(slash); return; }
 

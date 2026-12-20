@@ -5,11 +5,13 @@ const PANEL_TYPES = new Set([
   'ready', 'send', 'stop', 'newSession', 'openInTab', 'setMode', 'reviewDecision', 'showDiff', 'editDiff',
   'planDecision', 'rewind', 'bannerAction', 'spawnSubagent', 'compact', 'fork', 'resume', 'rename',
   'loadSessions', 'setModel', 'setEffort', 'refreshUsage', 'refreshTasks', 'refreshSkills', 'queryFiles',
-  'openTerminal', 'checkSetup', 'installCli', 'login', 'recheck', 'toggleContext', 'approvalChoice',
+  'openTerminal', 'checkSetup', 'installCli', 'login', 'logout', 'recheck', 'toggleContext', 'approvalChoice',
   'answerQuestion', 'subagentControl', 'taskStop', 'attachFile', 'attachImage', 'pasteImage', 'removeImage',
   'openFile', 'viewPatch', 'viewOutput', 'openSettings', 'openExternal', 'sendFeedback',
   'confirmAuto', 'modeCardAction', 'editQueued', 'removeQueued', 'retrySend', 'shellGateDecision',
-  'transcriptAction', 'trustDecision', 'connectionAction',
+  'transcriptAction', 'trustDecision', 'connectionAction', 'logout', 'exportChat', 'copyReply',
+  'refreshMcp', 'mcpLogin', 'archiveSession', 'setShowArchived', 'askSideQuestion', 'reviewAllChanges',
+  'dismissSideAnswer',
 ]);
 
 const EXTENSION_TYPES = new Set([
@@ -18,7 +20,7 @@ const EXTENSION_TYPES = new Set([
   'usage', 'contextUsage', 'tokenUsage', 'todos', 'models', 'sessionSetting', 'skills', 'tasks', 'history',
   'showPanel', 'focusModel', 'focusMode', 'focusRewind', 'focusComposer', 'fileSuggestions', 'images',
   'insertText', 'prefill', 'notice', 'setupCard', 'autoConfirm', 'modeCard', 'composerQueue',
-  'turnSummary', 'transcriptLine', 'shellGate', 'connection', 'trustCard', 'identity',
+  'turnSummary', 'transcriptLine', 'shellGate', 'connection', 'trustCard', 'identity', 'mcpServers', 'sideAnswer',
 ]);
 
 function isRecord(v) {

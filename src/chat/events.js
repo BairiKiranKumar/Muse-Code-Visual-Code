@@ -144,7 +144,7 @@ function postQuestion(prompt) {
 }
 
 function maybeSandboxNotice(item) {
-  if (!item || item.kind !== 'toolCall' || item.status === 'completed') return;
+  if (!item || (item.kind !== 'toolCall' && item.kind !== 'userShell') || item.status === 'completed') return;
   const blob = [
     item.failureReason, item.visibleOutput, item.result && item.result.text, item.toolSummary,
   ].filter(Boolean).join(' ');

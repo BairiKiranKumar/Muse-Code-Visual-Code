@@ -188,8 +188,14 @@
       {
         "category": "Muse Code",
         "command": "museCode.login",
-        "title": "Sign In (muse login)",
+        "title": "Sign In",
         "icon": "$(account)"
+      },
+      {
+        "category": "Muse Code",
+        "command": "museCode.logout",
+        "title": "Sign Out",
+        "icon": "$(sign-out)"
       },
       {
         "category": "Muse Code",
@@ -202,6 +208,18 @@
         "command": "museCode.sendFeedback",
         "title": "Send Feedback",
         "icon": "$(feedback)"
+      },
+      {
+        "category": "Muse Code",
+        "command": "museCode.exportChat",
+        "title": "Export Chat as Markdown",
+        "icon": "$(export)"
+      },
+      {
+        "category": "Muse Code",
+        "command": "museCode.reviewAllChanges",
+        "title": "Review All Changes",
+        "icon": "$(git-compare)"
       }
     ],
     "keybindings": [

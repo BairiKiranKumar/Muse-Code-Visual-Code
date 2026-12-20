@@ -64,9 +64,25 @@ async function ensureClient(force) {
       });
       const client = await requestTimeout(spawnPromise, HOST_START_MS, 'Host start timed out');
       try { this.sandboxMissing = client.initializeResult.sandboxAvailability === 'unavailable'; } catch {}
+      try {
+        const caps = client.initializeResult.capabilities;
+        const granted = caps && Array.isArray(caps.granted) ? caps.granted : [];
+        const experimental = Boolean(caps && caps.experimentalApi);
+        this.userShellCapable = granted.includes('userShell') || experimental;
+        this.mcpListCapable = granted.includes('sessionMcp') || experimental;
+        this.sideChatCapable = true;
+      } catch {
+        this.userShellCapable = false;
+        this.mcpListCapable = false;
+        this.sideChatCapable = false;
+      }
       client.onNotification((n) => {
         if (n.method === 'usage/changed' && n.params) this.onUsageChanged(n.params);
         if (n.method === 'skill/changed') for (const c of this.controllers) c.refreshSkills().catch(() => {});
+        if (n.method === 'account/changed' || n.method === 'account/loginCompleted') {
+          this.onAccountNotification(n.method, n.params || {});
+        }
+        if (n.method === 'mcpServer/oauthLoginCompleted') for (const c of this.controllers) c.refreshMcp?.().catch(() => {});
       });
       client.closed.then(() => {
         if (this.client !== client) return;
