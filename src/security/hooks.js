@@ -76,6 +76,7 @@ function readSettings(file) {
 
 const ownedBy = (dir) => (command) => String(command || '').toLowerCase().includes(dir.toLowerCase());
 
+
 /** Returns a copy of `settings` without the hook entries `isOurs` matches. */
 function withoutHook(settings, isOurs) {
   const next = JSON.parse(JSON.stringify(settings));
@@ -116,10 +117,27 @@ function writeHookFiles({ dir, scriptSource, runtime, platform = process.platfor
   return hookCommand(platform, wrapper);
 }
 
+function settingsText(data) {
+  return `${JSON.stringify(data, null, 2)}\n`;
+}
+
+/** @returns {boolean} whether the file was written */
 function writeSettings(file, data, existed) {
+  const nextText = settingsText(data);
+  let mode;
+  if (existed) {
+    const previousText = fs.readFileSync(file, 'utf8');
+    if (previousText === nextText) return false;
+    try { mode = fs.statSync(file).mode; } catch {}
+  }
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  if (existed) fs.copyFileSync(file, `${file}.muse-code-backup`);
-  writeAtomic(file, `${JSON.stringify(data, null, 2)}\n`);
+  const backup = `${file}.muse-code-backup`;
+  if (existed && !fs.existsSync(backup)) fs.copyFileSync(file, backup);
+  writeAtomic(file, nextText);
+  if (mode !== undefined) {
+    try { fs.chmodSync(file, mode); } catch {}
+  }
+  return true;
 }
 
 function installHook({ file, command, dir }) {
@@ -163,6 +181,6 @@ function selfTest(command, platform = process.platform) {
 
 module.exports = {
   MATCHER, TIMEOUT_SECONDS, settingsPath, wrapperScript, hookCommand, readSettings,
-  withHook, withoutHook, hasHook, ownedBy, writeHookFiles, installHook, uninstallHook,
-  isInstalled, selfTest,
+  withHook, withoutHook, hasHook, ownedBy, settingsText, writeSettings,
+  writeHookFiles, installHook, uninstallHook, isInstalled, selfTest,
 };
