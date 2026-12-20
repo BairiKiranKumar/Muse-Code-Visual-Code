@@ -3,3 +3,4 @@ media/dist/
 dist/
 .vscode-test/
 *.vsix
+test/integration/panel/screenshots/

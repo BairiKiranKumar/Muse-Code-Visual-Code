@@ -230,12 +230,16 @@ function App() {
   );
 }
 
-/** BoardUI themes by a `.dark` class; VS Code says which one through the body class. */
+/** BoardUI dark mode follows VS Code body classes, including HC light (B20). */
 function followEditorTheme() {
   const apply = () => {
     const { classList } = document.body;
-    const dark = classList.contains('vscode-dark') || (classList.contains('vscode-high-contrast') && !classList.contains('vscode-high-contrast-light'));
+    const hcLight = classList.contains('vscode-high-contrast-light');
+    const hcDark = classList.contains('vscode-high-contrast') && !hcLight;
+    const dark = classList.contains('vscode-dark') || hcDark;
     document.documentElement.classList.toggle('dark', dark);
+    document.documentElement.classList.toggle('hc-light', hcLight);
+    document.documentElement.classList.toggle('hc-dark', hcDark);
   };
   new MutationObserver(apply).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   apply();

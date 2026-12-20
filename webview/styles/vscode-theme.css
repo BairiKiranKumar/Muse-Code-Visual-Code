@@ -1,0 +1,67 @@
+/* BoardUI semantic tokens → VS Code theme variables (6.5, D7). BoardUI values are fallbacks. */
+
+:root {
+  --color-background-full: var(--vscode-editor-background, var(--color-background-full));
+  --color-background-secondary-default: var(--vscode-sideBar-background, var(--color-background-secondary-default));
+  --color-background-primary-default: var(--vscode-editor-background, var(--color-background-primary-default));
+  --color-background-primary-hover: var(--vscode-list-hoverBackground, var(--color-background-primary-hover));
+  --color-background-tertiary-default: var(--vscode-input-background, var(--color-background-tertiary-default));
+
+  --color-text-primary: var(--vscode-foreground, var(--color-text-primary));
+  --color-text-secondary: var(--vscode-descriptionForeground, var(--color-text-secondary));
+  --color-text-tertiary: var(--vscode-disabledForeground, var(--color-text-tertiary));
+  --color-text-error-primary: var(--vscode-errorForeground, var(--color-text-error-primary));
+
+  --color-border-button-default: var(--vscode-panel-border, var(--vscode-widget-border, var(--color-border-button-default)));
+  --color-border-button-hover: var(--vscode-focusBorder, var(--color-border-button-hover));
+  --color-border-button-active: var(--vscode-focusBorder, var(--color-border-button-active));
+  --color-separator-border: var(--vscode-panel-border, var(--color-separator-border));
+  --color-border-focus-ring: var(--vscode-focusBorder, var(--color-border-focus-ring));
+  --color-border-error-default: var(--vscode-inputValidation-errorBorder, var(--color-border-error-default));
+
+  --color-foreground-icon-primary: var(--vscode-foreground, var(--color-foreground-icon-primary));
+  --color-foreground-icon-secondary: var(--vscode-icon-foreground, var(--color-foreground-icon-secondary));
+
+  --muse-ui-font-family: var(--vscode-font-family, ui-sans-serif, system-ui, sans-serif);
+  --muse-ui-font-size: var(--vscode-font-size, 14px);
+  --muse-code-font-family: var(--vscode-editor-font-family, ui-monospace, monospace);
+}
+
+body {
+  font-family: var(--muse-ui-font-family);
+  font-size: var(--muse-ui-font-size);
+}
+
+code, pre, .font-mono {
+  font-family: var(--muse-code-font-family);
+}
+
+body.vscode-high-contrast,
+body.vscode-high-contrast-light {
+  --color-border-button-default: var(--vscode-contrastBorder, CanvasText);
+  --color-separator-border: var(--vscode-contrastBorder, CanvasText);
+}
+
+body.vscode-high-contrast .shadow-card,
+body.vscode-high-contrast-light .shadow-card {
+  box-shadow: none;
+}
+
+body.vscode-high-contrast header,
+body.vscode-high-contrast-light header,
+body.vscode-high-contrast footer.sticky,
+body.vscode-high-contrast-light footer.sticky,
+body.vscode-high-contrast .transcript-entry > *,
+body.vscode-high-contrast-light .transcript-entry > *,
+body.vscode-high-contrast [data-prompt],
+body.vscode-high-contrast-light [data-prompt] {
+  outline: 1px solid var(--vscode-contrastBorder, CanvasText);
+  outline-offset: -1px;
+}
+
+/* Slightly deepen secondary copy and key caps on sidebar-toned surfaces for 4.5:1 (6.6). */
+:root {
+  --color-text-secondary: color-mix(in srgb, var(--color-text-primary) 62%, var(--color-text-tertiary));
+  --color-kbd-foreground: var(--color-text-primary);
+  --color-kbd-background: var(--color-background-tertiary-default);
+}
