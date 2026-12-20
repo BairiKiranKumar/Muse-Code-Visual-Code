@@ -15,8 +15,11 @@ async function loadSessions() {
     const result = await client.listSessions({ workspaceRoot: workspaceRoot(), limit: 100 });
     const titles = this.context.workspaceState.get('museCode.titles') || {};
     const auto = this.context.workspaceState.get('museCode.autoTitles') || {};
+    const archived = new Set(this.context.workspaceState.get('museCode.archived') || []);
+    const showArchived = Boolean(this.showArchivedChats);
     const sessions = (result.sessions || [])
       .filter((s) => s.kind !== 'subagent' && (s.turnCount > 0 || s.sessionId === this.sessionId))
+      .filter((s) => showArchived || s.sessionId === this.sessionId || !archived.has(s.sessionId))
       .map((s) => ({
         sessionId: s.sessionId,
         title: titles[s.sessionId] || fmt.stripContext(s.title || s.name).split('\n')[0] || auto[s.sessionId]
@@ -24,6 +27,7 @@ async function loadSessions() {
         updatedAt: s.lastActivityAt || s.updatedAt,
         turnCount: s.turnCount,
         current: s.sessionId === this.sessionId,
+        archived: archived.has(s.sessionId),
       }))
       .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
     this.post({ type: 'history', sessions });
@@ -90,6 +94,22 @@ async function setEffort(effort) {
   
 }
 
+async function setShowArchived(value) {
+  this.showArchivedChats = Boolean(value);
+  await this.loadSessions();
+}
+
+async function archiveSession(sessionId, archived) {
+  const id = sessionId || this.sessionId;
+  if (!id) return;
+  const list = new Set(this.context.workspaceState.get('museCode.archived') || []);
+  if (archived) list.add(id);
+  else list.delete(id);
+  await this.context.workspaceState.update('museCode.archived', [...list]);
+  await this.loadSessions();
+  this.notice(archived ? 'Chat archived.' : 'Chat restored to history.');
+}
+
 async function refreshUsage(forceCli = false) {
     let usage = null;
     if (!forceCli && this.host.client) {
@@ -104,6 +124,8 @@ module.exports = {
   loadSessions,
   showHistory,
   rename,
+  setShowArchived,
+  archiveSession,
   refreshModels,
   setModel,
   setEffort,
