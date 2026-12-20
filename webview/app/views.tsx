@@ -11,8 +11,10 @@ import { SegmentedControl, SegmentedControlItem } from '@/components/base/segmen
 import { cx } from '@/utils/cx';
 import { ago, dayGroup, plural, resetNote } from './format';
 import { insert, send, set, showView, useApp, type View } from './host';
+import { UsageSkeleton } from './panel-states';
 import { SubagentCard } from './transcript';
 import { CARD, IconButton, StatusIcon } from './ui';
+import { useDelayed } from './use-delayed';
 
 const TITLES: Record<Exclude<View, ''>, string> = {
   history: 'Chat history', usage: 'Usage', subagents: 'Subagents', tasks: 'Background tasks', skills: 'Skills', about: 'About',
@@ -64,10 +66,41 @@ function LimitMeter({ label, percent, valueLabel, description }: { label: string
 }
 
 function Usage() {
-  const { usage, tier, context, tokens } = useApp();
+  const { usage, tier, context, tokens, usageView } = useApp();
+  const view = usageView || { situation: usage.length ? 'figures' : 'loading' };
+  const showSkel = useDelayed(view.situation === 'loading', 150);
+  if (view.situation === 'loading') {
+    return showSkel ? <UsageSkeleton /> : <p className="text-body-regular text-text-secondary">Loading usage…</p>;
+  }
+  if (view.situation === 'failed') {
+    return (
+      <>
+        <p className="text-body-regular text-text-secondary">{view.failedMessage || 'Could not load usage.'}</p>
+        <Button size="small" variant="secondary" onClick={() => send('connectionAction', { action: 'refreshUsage' })}>Try again</Button>
+      </>
+    );
+  }
+  if (view.situation === 'noSubscription') {
+    return (
+      <>
+        <p className="text-body-regular text-text-secondary">{view.noPlanMessage || 'This account has no Muse Code plan.'}</p>
+        <Button size="small" variant="secondary" onClick={() => send('openExternal', { url: 'https://muse.meta.com' })}>Learn about Muse Code</Button>
+      </>
+    );
+  }
+  if (view.situation === 'subscriberNoFigures') {
+    return (
+      <>
+        {view.tierName ? <p className="flex items-center justify-between gap-2 text-body-regular"><span>Plan</span><Chip variant="caption" color="blue">{view.tierName}</Chip></p> : null}
+        <p className="text-body-regular text-text-secondary">{view.subscriberMessage}</p>
+      </>
+    );
+  }
+  const asOf = view.asOf ? <p className="text-caption-1-regular text-text-tertiary">As of {view.asOf}</p> : null;
   return (
     <>
-      {tier ? <p className="flex items-center justify-between gap-2 text-body-regular"><span>Plan</span><Chip variant="caption" color="blue">{tier}</Chip></p> : null}
+      {(tier || view.tierName) ? <p className="flex items-center justify-between gap-2 text-body-regular"><span>Plan</span><Chip variant="caption" color="blue">{tier || view.tierName}</Chip></p> : null}
+      {asOf}
       {usage.length || context ? (
         <div className={cx(CARD, 'gap-4')}>
           {usage.map((r, i) => {
@@ -191,7 +224,7 @@ export function FullView({ view }: { view: Exclude<View, ''> }) {
   useEffect(() => { ref.current?.focus(); }, [view]);
   const Body = BODIES[view];
   return (
-    <section ref={ref} tabIndex={-1} aria-label={TITLES[view]} className="min-h-0 flex-1 overflow-y-auto p-2 outline-none">
+    <main ref={ref} tabIndex={-1} aria-label={TITLES[view]} className="min-h-0 flex-1 overflow-y-auto p-2 outline-none">
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-2">
         <div className="flex items-center gap-1">
           <IconButton icon={RiArrowLeftLine} label="Back to chat" tip="Back to chat (Esc)" placement="bottom" onClick={() => showView('')} />
@@ -199,6 +232,6 @@ export function FullView({ view }: { view: Exclude<View, ''> }) {
         </div>
         <Body />
       </div>
-    </section>
+    </main>
   );
 }

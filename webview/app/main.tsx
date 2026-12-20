@@ -21,6 +21,8 @@ import { TranscriptEntry } from './transcript';
 import { CARD, IconButton, QUIET, SHRINK, type Icon } from './ui';
 import { PanelErrorBoundary } from './error-boundary';
 import { FullView } from './views';
+import { AutoConfirmDialog, ConnectionGate, ModeDecisionCard, RestrictedBar } from './panel-states';
+import { ToastStack } from './toast';
 
 const isTab = Boolean(document.body.dataset.tab);
 
@@ -66,10 +68,11 @@ function Header() {
 
 function Banners() {
   const { banners } = useApp();
-  if (!banners.length) return null;
+  const list = banners.filter((b) => b.id !== 'restricted');
+  if (!list.length) return null;
   return (
     <div className="flex max-h-[30vh] shrink-0 flex-col gap-2 overflow-y-auto px-2 pt-2">
-      {banners.map((b) => (
+      {list.map((b) => (
         <Notification key={`${b.id}:${b.text}`} className="shrink-0" title={b.text} icon={RiErrorWarningFill}
           dismissible={Boolean(b.dismissible)} closeLabel="Dismiss" onDismiss={() => send('bannerAction', { id: b.id, action: 'dismiss' })}
           actions={b.actions.map((a: any) => ({ label: a.label, variant: 'secondary' as const, onClick: () => send('bannerAction', { id: b.id, action: a.id }) }))} />
@@ -107,7 +110,13 @@ function Messages() {
   const pinned = useRef(true);
   const [away, setAway] = useState(false);
   const lastTop = useRef(0);
-  const stick = () => { const el = scroller.current; if (el && pinned.current) el.scrollTop = el.scrollHeight; };
+  const stick = () => {
+    const el = scroller.current;
+    if (!el || !pinned.current) return;
+    const sel = window.getSelection();
+    if (sel && !sel.isCollapsed && el.contains(sel.anchorNode)) return;
+    el.scrollTop = el.scrollHeight;
+  };
 
   useLayoutEffect(() => { pinned.current = true; setAway(false); stick(); }, [pinRequest]);
   useLayoutEffect(stick, [transcript, subagents, running]);
@@ -232,8 +241,11 @@ function onKeyDown(event: KeyboardEvent) {
   }
 }
 
+const BLOCKED = new Set(['cliMissing', 'cliTooOld', 'signedOut', 'failed']);
+
 function App() {
-  const { view, prompts, announcement } = useApp();
+  const { view, prompts, announcement, connectionState } = useApp();
+  const blocked = BLOCKED.has(connectionState);
   useEffect(() => {
     document.addEventListener('keydown', onKeyDown);
     connect();
@@ -242,17 +254,27 @@ function App() {
   return (
     <>
       <Header />
+      <RestrictedBar />
       <ConnectionBar />
       <Banners />
       {view ? <FullView view={view} /> : null}
       {/* The chat stays mounted behind a view, so half-written answers survive. */}
       <div className={view ? 'hidden' : 'flex min-h-0 flex-1 flex-col overflow-hidden'}>
-        <Messages />
+        {blocked ? (
+          <div className="flex flex-1 items-center justify-center p-4">
+            <ConnectionGate />
+          </div>
+        ) : <Messages />}
         <footer className="sticky bottom-0 z-20 shrink-0 bg-background-secondary-default px-2 pb-2">
           <div className="mx-auto flex w-full max-w-2xl flex-col gap-2">
-            <Todos />
-            <Prompts prompts={prompts} />
-            <Composer />
+            <ToastStack />
+            {!blocked ? <>
+              <Todos />
+              <AutoConfirmDialog />
+              <ModeDecisionCard />
+              <Prompts prompts={prompts} />
+            </> : null}
+            <Composer dimmed={blocked} />
           </div>
         </footer>
       </div>

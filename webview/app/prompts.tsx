@@ -91,17 +91,26 @@ function Review({ prompt }: { prompt: Extract<Prompt, { type: 'review' }> }) {
 function Approval({ prompt }: { prompt: Extract<Prompt, { type: 'approval' }> }) {
   const { approval, busy } = prompt;
   const [feedback, setFeedback] = useState('');
+  const shell = Boolean(approval.shellGate);
   const tags = [approval.fromSubagent && 'subagent', approval.protectedWrite && 'protected write', approval.judgeEscalated && 'reviewer escalated'].filter(Boolean) as string[];
   // Refusals go last.
   const order = [...approval.choices].sort((a: any, b: any) => Number(/den|abort|reject/.test(a.decision)) - Number(/den|abort|reject/.test(b.decision)));
   return (
-    <PromptCard id={prompt.key} label={`Permission for ${approval.toolName}`} icon={RiShieldKeyholeLine}
-      title={`Allow ${toolName(approval.toolName)}?`}
+    <PromptCard id={prompt.key} label={shell ? 'Shell command' : `Permission for ${approval.toolName}`} icon={RiShieldKeyholeLine}
+      title={shell ? 'Run this command?' : `Allow ${toolName(approval.toolName)}?`}
       extra={tags.map((tag) => <Chip key={tag} variant="caption" color="yellow">{tag}</Chip>)}>
       {approval.subject ? <pre tabIndex={0} className="max-h-36 overflow-auto rounded-lg bg-background-secondary-default p-2 font-mono text-caption-1-regular break-words whitespace-pre-wrap">{approval.subject}</pre> : null}
       {approval.reviewerReason ? <p className="text-body-2-regular break-words text-text-secondary">{approval.reviewerReason}</p> : null}
       <div className="flex flex-col gap-1.5" data-arrows>
-        {order.map((c: any, i: number) => (
+        {shell ? (
+          <>
+            <Choice n={1} primary disabled={busy} onClick={() => { markBusy(prompt.key); send('shellGateDecision', { gateId: approval.approvalId, decision: 'allow' }); focusComposer(); }}>Yes</Choice>
+            <Choice n={2} disabled={busy} onClick={() => { markBusy(prompt.key); send('shellGateDecision', { gateId: approval.approvalId, decision: 'deny' }); focusComposer(); }}>No</Choice>
+            <Choice n={3} disabled={busy} onClick={() => { markBusy(prompt.key); send('shellGateDecision', { gateId: approval.approvalId, decision: 'allow', remember: true }); focusComposer(); }}>
+              Yes, and don&apos;t ask again for this command in this chat
+            </Choice>
+          </>
+        ) : order.map((c: any, i: number) => (
           <Choice key={c.choiceId} n={i + 1} primary={i === 0} disabled={busy} title={c.rulePreview}
             onClick={() => {
               markBusy(prompt.key);
@@ -110,8 +119,10 @@ function Approval({ prompt }: { prompt: Extract<Prompt, { type: 'approval' }> })
             }}>{c.label}</Choice>
         ))}
       </div>
-      <InputBase size="small" type="text" aria-label="Note to Muse (optional)" placeholder="Note to Muse (optional)"
-        disabled={busy} value={feedback} onChange={(e) => setFeedback(e.target.value)} />
+      {shell ? null : (
+        <InputBase size="small" type="text" aria-label="Note to Muse (optional)" placeholder="Note to Muse (optional)"
+          disabled={busy} value={feedback} onChange={(e) => setFeedback(e.target.value)} />
+      )}
     </PromptCard>
   );
 }

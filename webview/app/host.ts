@@ -4,9 +4,18 @@ import { useRef, useSyncExternalStore } from 'react';
 import { EFFORTS } from './format';
 import { parseExtensionMessage } from '../../src/shared/protocol-validate.js';
 
-declare function acquireVsCodeApi(): { postMessage(message: unknown): void };
+declare function acquireVsCodeApi(): { postMessage(message: unknown): void; getState(): Record<string, unknown>; setState(s: Record<string, unknown>): void };
 const vscode = acquireVsCodeApi();
 export const send = (type: string, extra?: object) => vscode.postMessage({ type, ...extra });
+
+export function pushToast(text: string, tone: 'neutral' | 'error' = 'neutral') {
+  const id = `t-${Date.now().toString(36)}`;
+  set({ toasts: [...state.toasts, { id, text, tone }].slice(-3) });
+}
+
+export function dismissToast(id: string) {
+  set({ toasts: state.toasts.filter((t) => t.id !== id) });
+}
 
 export type View = '' | 'history' | 'usage' | 'subagents' | 'tasks' | 'skills' | 'about';
 export type IdentityInfo = {
@@ -29,7 +38,9 @@ export type Entry =
   | { key: string; type: 'unreviewed'; file: string; itemId: string; refId: string }
   | { key: string; type: 'setup'; reason: string }
   | { key: string; type: 'trust'; folderName: string; files: string[]; moreCount: number }
-  | { key: string; type: 'connection'; state: string; message?: string; slowConnect?: boolean };
+  | { key: string; type: 'connection'; state: string; message?: string; slowConnect?: boolean }
+  | { key: string; type: 'transcriptLine'; text: string; actions?: { id: string; label: string }[] }
+  | { key: string; type: 'turnSummary'; turnId: string; text: string; shellWarning?: boolean; reviewAction?: boolean; rewindAction?: boolean };
 export type Prompt =
   | { key: string; type: 'review'; review: any; busy: boolean }
   | { key: string; type: 'approval'; approval: any; busy: boolean }
@@ -56,6 +67,13 @@ export const state = {
   draft: '', suggest: null as null | { options: Suggestion[]; index: number; start: number },
   announcement: '', pinRequest: 0,
   identity: null as IdentityInfo | null,
+  toasts: [] as { id: string; text: string; tone?: 'neutral' | 'error' }[],
+  connectionCliFound: '' as string,
+  connectionCliRequired: '' as string,
+  connectionFailureReason: '' as string,
+  promptHistory: [] as string[],
+  pasteAttachments: [] as { id: string; name: string; text: string }[],
+  vscodeDrafts: {} as Record<string, string>,
 };
 
 let version = 0;
@@ -102,9 +120,29 @@ export function useApp() {
 export const composer = { current: null as HTMLTextAreaElement | null };
 export const focusComposer = () => requestAnimationFrame(() => composer.current?.focus());
 
+function persistDraft() {
+  if (!state.sessionId) return;
+  const drafts = { ...state.vscodeDrafts, [state.sessionId]: state.draft };
+  state.vscodeDrafts = drafts;
+  try { vscode.setState({ drafts }); } catch { /* harness */ }
+}
+
 export function setDraft(draft: string, caret?: number) {
   set({ draft });
+  persistDraft();
   if (caret != null) requestAnimationFrame(() => composer.current?.setSelectionRange(caret, caret));
+}
+
+function restoreDraftsFromApi() {
+  try {
+    const saved = vscode.getState()?.drafts;
+    if (saved && typeof saved === 'object') state.vscodeDrafts = saved as Record<string, string>;
+  } catch { /* harness */ }
+}
+
+export function loadDraftForSession(sessionId: string) {
+  if (!sessionId) return;
+  set({ draft: state.vscodeDrafts[sessionId] || '' });
 }
 
 export function insert(text: string) {
@@ -119,9 +157,24 @@ export function insert(text: string) {
 
 export function submit() {
   const text = state.draft.trim();
-  if (!text && !state.images.length) return;
-  set({ draft: '', suggest: null, menu: '', prompts: state.prompts.filter((p) => p.type !== 'plan'), pinRequest: state.pinRequest + 1 });
-  send('send', { text, ...(state.effort ? { effort: state.effort } : {}) });
+  if (!text && !state.images.length && !state.pasteAttachments.length) return;
+  const body = state.pasteAttachments.length
+    ? [text, ...state.pasteAttachments.map((a) => a.text)].filter(Boolean).join('\n\n')
+    : text;
+  if (text) {
+    const hist = [...state.promptHistory, text].slice(-50);
+    set({ promptHistory: hist });
+  }
+  set({
+    draft: '',
+    pasteAttachments: [],
+    suggest: null,
+    menu: '',
+    prompts: state.prompts.filter((p) => p.type !== 'plan'),
+    pinRequest: state.pinRequest + 1,
+  });
+  persistDraft();
+  send('send', { text: body, ...(state.effort ? { effort: state.effort } : {}) });
 }
 
 /* ---------------- Modes, models, views ---------------- */
@@ -249,8 +302,12 @@ function upsert(item: any) {
   const at = itemIndex.get(item.itemId);
   if (at === undefined) {
     const transcript = [...state.transcript, entryFromItem(item)];
+    const promptHistory = item.kind === 'userMessage' && item.text
+      ? [...state.promptHistory, String(item.text)].slice(-50)
+      : state.promptHistory;
     set({
       transcript,
+      promptHistory,
       ...(item.kind === 'userMessage' ? { pinRequest: state.pinRequest + 1 } : {}),
     });
     return;
@@ -274,6 +331,8 @@ function loadItems(items: any[]) {
   items.forEach((item) => {
     if (item?.kind === 'subagent') subagentFor(item.subagentId || item.itemId, { data: item });
   });
+  const prompts = items.filter((i) => i?.kind === 'userMessage' && i.text).map((i) => String(i.text));
+  if (prompts.length) set({ promptHistory: prompts.slice(-50) });
 }
 
 // Deltas arrive faster than the screen refreshes; apply them once per frame.
@@ -301,8 +360,15 @@ function flush() {
 }
 
 function addNotice(text: string, isError: boolean) {
-  append({ key: nextKey('notice'), type: 'notice', text, isError });
-  if (isError) announce(text);
+  if (!isError) {
+    pushToast(text);
+    return;
+  }
+  if (/could not switch mode/i.test(text)) pushToast(text, 'error');
+  else {
+    append({ key: nextKey('notice'), type: 'notice', text, isError: true });
+    announce(text);
+  }
 }
 
 /* ---------------- Host messages ---------------- */
@@ -314,12 +380,38 @@ const ON: Record<string, (m: any) => void> = {
   autoConfirm: (m) => set({ autoConfirmDetail: m.detail || '' }),
   modeCard: (m) => set({ modeCard: m.card || null }),
   composerQueue: (m) => set({ composerQueue: m.items || [] }),
-  turnSummary: (m) => append({ key: `summary-${m.turnId}`, type: 'notice', text: m.text, isError: false }),
-  transcriptLine: (m) => append({ key: nextKey('line'), type: 'notice', text: m.text, isError: false }),
-  shellGate: ({ gate }) => addPrompt({ key: `shell-${gate.gateId}`, type: 'approval', approval: { ...gate, approvalId: gate.gateId, subject: gate.command, choices: [{ choiceId: 'allow', label: 'Run command' }, { choiceId: 'deny', label: 'Deny' }, { choiceId: 'allowRemember', label: "Don't ask again" }] }, busy: false }, `Run command: ${gate.command.slice(0, 60)}`),
+  turnSummary: (m) => append({
+    key: `summary-${m.turnId}`,
+    type: 'turnSummary',
+    turnId: m.turnId,
+    text: m.text,
+    shellWarning: Boolean(m.shellWarning),
+    reviewAction: Boolean(m.reviewAction),
+    rewindAction: Boolean(m.rewindAction),
+  }),
+  transcriptLine: (m) => append({
+    key: nextKey('line'),
+    type: 'transcriptLine',
+    text: m.text,
+    actions: m.actions || [],
+  }),
+  shellGate: ({ gate }) => addPrompt({
+    key: `shell-${gate.gateId}`,
+    type: 'approval',
+    approval: {
+      ...gate,
+      approvalId: gate.gateId,
+      toolName: 'Shell',
+      subject: gate.command,
+      shellGate: true,
+      choices: [],
+    },
+    busy: false,
+  }, `Run command: ${gate.command.slice(0, 60)}`),
   status: (m) => {
     const wasConnecting = state.connecting;
     const wasRunning = state.running;
+    const prevSession = state.sessionId;
     const connecting = Boolean(m.connecting && !m.connected);
     const running = Boolean(m.running);
     set({
@@ -338,6 +430,7 @@ const ON: Record<string, (m: any) => void> = {
       connecting,
       ...(m.connected ? { transcript: state.transcript.filter((e) => e.type !== 'setup') } : {}),
     });
+    if (m.sessionId && m.sessionId !== prevSession) loadDraftForSession(m.sessionId);
     if (m.connected && wasConnecting) announce('Connected to Muse');
     if (running && !wasRunning) announce('Muse started');
   },
@@ -381,6 +474,9 @@ const ON: Record<string, (m: any) => void> = {
       connectionState: m.state || state.connectionState,
       connectionMessage: message,
       connecting: m.state === 'starting' || m.state === 'reconnecting',
+      ...(m.cliFound != null ? { connectionCliFound: String(m.cliFound) } : {}),
+      ...(m.cliRequired != null ? { connectionCliRequired: String(m.cliRequired) } : {}),
+      ...(m.failureReason != null ? { connectionFailureReason: String(m.failureReason) } : {}),
     });
     if (m.state === 'cliMissing' || m.state === 'signedOut' || m.state === 'cliTooOld') {
       const reason = m.state === 'signedOut' ? 'sign-in' : m.state === 'cliTooOld' ? 'update' : 'not-found';
@@ -444,6 +540,8 @@ const ON: Record<string, (m: any) => void> = {
   prefill: (m) => { set({ draft: '' }); showView(''); insert(m.text); },
   notice: (m) => addNotice(m.text, Boolean(m.isError)),
   setupCard: (m) => {
+    if (m.cliFound != null) set({ connectionCliFound: String(m.cliFound) });
+    if (m.cliRequired != null) set({ connectionCliRequired: String(m.cliRequired) });
     const existing = state.transcript.find((e) => e.type === 'setup');
     if (existing && existing.type === 'setup') existing.reason = m.reason || existing.reason;
     else append({ key: nextKey('setup'), type: 'setup', reason: m.reason });
@@ -480,6 +578,7 @@ export function setModel(modelId: string) {
 export const effortName = (e: string) => EFFORTS[e] || e || '';
 
 export function connect() {
+  restoreDraftsFromApi();
   window.addEventListener('message', (event) => {
     const message = parseExtensionMessage(event.data, (text: string) => console.warn(text));
     if (!message || !ON[message.type]) return;
