@@ -20,3 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - C2: Permission modes per release plan section 4 — Auto `:ask-me` + `allowAll`, Ask fails closed, host-confirmed labels (B2, B3).
+- C3: Automatic approval uses only `once`-scope choices (B4).
+- C4: Ask mode gates shell commands via PreToolUse hook with per-chat exact-command allowlist.
+- C5: Composer queue, retry after failed send, resume failure notice, attachments survive failed send (B12, B13).
+- C6: Turn file-change summary with line counts from checkpoints and shell-change warning.
