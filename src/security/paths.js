@@ -10,11 +10,8 @@ const POSIX_DEV = /^\/dev(?:\/|$)/;
 function isBlockedPath(raw) {
   if (!raw || typeof raw !== 'string') return true;
   const norm = raw.replace(/\//g, '\\');
-  if (process.platform === 'win32') {
-    if (WIN_DEVICE.test(norm) || WIN_UNC.test(norm)) return true;
-    if (norm.startsWith('//') && !norm.startsWith('//?')) return true;
-  } else if (POSIX_DEV.test(raw)) return true;
-  return false;
+  if (WIN_DEVICE.test(norm) || WIN_UNC.test(norm)) return true;
+  return process.platform !== 'win32' && POSIX_DEV.test(raw);
 }
 
 function realpathSafe(file) {

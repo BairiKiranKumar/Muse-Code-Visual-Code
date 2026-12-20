@@ -32,6 +32,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Install the headless browser for panel tests
+        run: npx playwright install --with-deps chromium-headless-shell
+
       - name: Lint, typecheck, unit tests, integration tests, build
         run: npm run check
 
