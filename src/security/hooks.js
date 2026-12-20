@@ -11,7 +11,7 @@ const cp = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { writeAtomic } = require('./review');
+const { writeAtomic } = require('../review/review-server');
 
 const MATCHER = 'write_file|edit_file';
 const TIMEOUT_SECONDS = 1800;

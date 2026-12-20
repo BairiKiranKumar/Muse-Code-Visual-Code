@@ -7,8 +7,8 @@ const fs = require('fs');
 const http = require('http');
 const os = require('os');
 const path = require('path');
-const hooks = require('../lib/hooks');
-const { ReviewServer } = require('../lib/review');
+const hooks = require('../src/security/hooks');
+const { ReviewServer } = require('../src/review/review-server');
 
 const SCRIPT = path.join(__dirname, '..', 'hook', 'review-hook.js');
 const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'muse code test '));

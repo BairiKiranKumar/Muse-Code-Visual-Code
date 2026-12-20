@@ -5,12 +5,12 @@ const fs = require('fs');
 const http = require('http');
 const os = require('os');
 const path = require('path');
-const hooks = require('../lib/hooks');
-const fmt = require('../lib/format');
-const { propose, lineStats, callKey, targetPath } = require('../lib/editsim');
-const { CheckpointStore } = require('../lib/checkpoints');
-const { scanTrustFiles } = require('../lib/trust');
-const { startIdeTools } = require('../lib/idetools');
+const hooks = require('../src/security/hooks');
+const fmt = require('../src/shared/format');
+const { propose, lineStats, callKey, targetPath } = require('../src/review/editsim');
+const { CheckpointStore } = require('../src/security/checkpoints');
+const { scanTrustFiles } = require('../src/security/trust-scan');
+const { startIdeTools } = require('../src/host/idetools');
 const markdown = require('../webview/markdown');
 
 const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'muse-code-'));

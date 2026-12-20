@@ -8,7 +8,7 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const { writeAtomic } = require('./review');
+const { writeAtomic } = require('../review/review-server');
 
 const MAX_FILE = 5 * 1024 * 1024;
 

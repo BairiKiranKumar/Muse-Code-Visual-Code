@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { resolveExecutable, pickExecutablePath } = require('../lib/cli');
+const { resolveExecutable, pickExecutablePath } = require('../src/host/cli');
 
 const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'muse-code-'));
 

@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fmt = require('../lib/format');
+const fmt = require('../src/shared/format');
 
 test('usage rows: window + weekly with reset text', () => {
   const now = 1_000_000;

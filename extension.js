@@ -1,10 +1,11 @@
 'use strict';
 /** Muse Code (unofficial): a VS Code front end for Meta's Muse Code CLI. */
 const vscode = require('vscode');
-const fmt = require('./lib/format');
-const cli = require('./lib/cli');
-const { HostManager, config, workspaceRoot, executable } = require('./lib/host');
-const { ChatController, documentProvider, editorSelectionRef, REVIEW_SCHEME } = require('./lib/controller');
+const fmt = require('./src/shared/format');
+const cli = require('./src/host/cli');
+const { HostManager, config, workspaceRoot, executable } = require('./src/host');
+const { ChatController, documentProvider, editorSelectionRef, REVIEW_SCHEME } = require('./src/chat/controller');
+const { updateStatusBar: refreshStatusBar } = require('./src/status/status-bar');
 
 let host;
 let output;
@@ -15,15 +16,7 @@ let tabCount = 0;
 const target = () => (host.active && host.controllers.has(host.active) ? host.active : sidebar);
 
 function updateStatusBar() {
-  if (!statusBar) return;
-  const current = host && target();
-  const ctx = fmt.contextRow(current && current.contextUsage);
-  const info = fmt.statusBarInfo(host && host.usage, ctx);
-  statusBar.text = info.text;
-  const md = new vscode.MarkdownString(info.tooltip, true);
-  md.isTrusted = false;
-  statusBar.tooltip = md;
-  statusBar.show();
+  refreshStatusBar(statusBar, host, target);
 }
 
 function openTerminal(command) {

@@ -1,6 +1,6 @@
 'use strict';
 /** Run by VS Code after the extension is removed: take the review hook out of Muse's settings. */
-const hooks = require('./lib/hooks');
+const hooks = require('./src/security/hooks');
 
 try {
   hooks.uninstallHook({ file: hooks.settingsPath(), dir: 'muse-local.muse-code' });
