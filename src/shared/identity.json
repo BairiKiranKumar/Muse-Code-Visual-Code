@@ -1,0 +1,13 @@
+{
+  "author": "Kiran Kumar Bairi",
+  "publisher": "KiranKumarBairi",
+  "extensionId": "KiranKumarBairi.muse-code",
+  "displayName": "Muse Code Panel (Unofficial)",
+  "linkedin": "https://www.linkedin.com/in/kirankumarbairi/",
+  "github": "https://github.com/BairiKiranKumar",
+  "repository": "https://github.com/BairiKiranKumar/Muse-Code-Visual-Code",
+  "issues": "https://github.com/BairiKiranKumar/Muse-Code-Visual-Code/issues",
+  "email": "kirankumarbairi1999@gmail.com",
+  "license": "MIT",
+  "openSourceStatement": "Muse Code Panel is free and open source under the MIT License. Use it, change it and share it. It is an independent project by Kiran Kumar Bairi and is not made or endorsed by Meta. Found a problem or have an idea? Feedback is welcome by email or on GitHub."
+}

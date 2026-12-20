@@ -507,8 +507,8 @@ Agents update this table in the same pull request as the work.
 
 | ID | State | Pull request | Result |
 | --- | --- | --- | --- |
-| V1 to V5 | Not started | | |
-| F0 to F7 | Done on `feat/phase0` (awaiting coordinator merge) | | Phase 0 complete locally; CI YAML validated, not run |
+| V1 to V5 | Done | Local | See "Verification results" below |
+| F0 to F7 | Done, merged to `develop` | `feat/phase0` | `npm run check` clean: 38 unit and 3 integration tests. CI YAML validated, not run on GitHub |
 | Lane A | Not started | | |
 | Lane B | Not started | | |
 | Lane C | Not started | | |
@@ -516,3 +516,15 @@ Agents update this table in the same pull request as the work.
 | Lane E | Not started | | |
 | Phase 2 | Not started | | |
 | Phase 3 | Not started | | |
+
+### Verification results (V1 to V5)
+
+Run 2026-12-20 against Muse CLI 1.5.1 in a scratch Git repository, model `muse-spark-1.3`, 8 of 12 real-model turns. Sandbox state: `setupRequired` (Windows sandbox users missing); only the sandbox-missing half was tested. The real `~/.config/muse/settings.json` was unchanged (SHA-256 compared before and after).
+
+| ID | Answer | Consequence |
+| --- | --- | --- |
+| V1 | `:ask-me` + `allowAll`: a file write, a `web_fetch` and an edit of `.env` all completed with **zero** approval requests. Shell (`powershell`) failed before any approval with `sandbox enforcement unavailable: windows_elevated setup_required`. `.env` is not a protected write. After `allowAll`, `permissionState.axes.approval` still reads `onRequest` while `approvalMode.mode` reads `allowAll`: read the `approvalMode` object | Auto = `:ask-me` + `allowAll`, with layer 2 as the safety net. Shell commands cannot run anywhere while the sandbox is missing; say so in the mode descriptions and README, and surface the environment error in the transcript |
+| V2 | `:ask-me` + `onRequest`: neither `node -v` nor `npm init -y` produced an approval; both failed on the missing sandbox. Sandbox-on behaviour untested | Ask description: "Muse decides when to ask about commands"; do not promise a card per command |
+| V3 | The shell tool is `powershell` on Windows in `PreToolUse` (`tool_input.command`). A hook `deny` blocks it (`status: rejected`, "tool blocked by hook") | C4 can gate shell commands in Ask via the hook |
+| V4 | A user-level `PreToolUse` hook runs for a real `write_file` in an untrusted folder without `--trust-workspace` | Ask mode does not require a trusted folder |
+| V5 | An unused `session/start` (`--provider echo`) appears in `session/list` with `turnCount: 0` only while that host runs; it is not in `muse sessions`, and its folder is deleted when the host exits | Starting a session at launch is acceptable; still hide empty chats other than the current one |
