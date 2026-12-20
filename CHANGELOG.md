@@ -14,6 +14,7 @@ Lanes still add lines below this summary. Foundation work (F0–F7) is listed un
 - E2: Marketplace README with recorded panel screenshots, modes contract, privacy and limits.
 - E3: Changelog summary, contributing guide, code of conduct, support, and GitHub issue/PR templates.
 - E4: Generate media/THIRD-PARTY-NOTICES.txt at build time with full licence texts.
+- E5: Original panel/prompt mark (not Meta's logo) as 256 px PNG and a currentColor activity-bar icon.
 
 ### Security
 
