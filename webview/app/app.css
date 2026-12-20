@@ -1,5 +1,6 @@
 /* BoardUI's default theme, plus only what a VS Code webview and rendered Markdown need. */
 @import "../styles/globals.css";
+@import "../styles/vscode-theme.css";
 
 /* The two faces BoardUI's theme names, bundled because webviews load no web fonts. */
 @font-face {
@@ -52,6 +53,34 @@ body {
   flex-direction: column;
   height: 100%;
   min-height: 0;
+}
+
+.transcript-entry {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 120px;
+}
+
+/* Static skeleton in HTML before the bundle runs (6.2). */
+#panel-skeleton {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  box-sizing: border-box;
+}
+#panel-skeleton[hidden] { display: none; }
+.panel-skel-bar {
+  border-radius: 8px;
+  background: var(--color-background-tertiary-default, #ebebeb);
+  animation: panel-skel-pulse 1.8s ease-in-out infinite;
+}
+@keyframes panel-skel-pulse {
+  50% { opacity: 0.55; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel-skel-bar { animation: none; }
 }
 
 /* Long blocks fade out until opened. */

@@ -25,6 +25,11 @@ function page({ csp, nonce, isTab, style, script }) {
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link href="${style}" rel="stylesheet"><title>Muse Code</title>
 </head><body data-tab="${isTab ? '1' : ''}">
+<div id="panel-skeleton" aria-hidden="true">
+  <div class="panel-skel-bar" style="height:36px;width:72%"></div>
+  <div class="panel-skel-bar" style="flex:1;min-height:120px;width:100%"></div>
+  <div class="panel-skel-bar" style="height:88px;width:100%"></div>
+</div>
 <div id="root"></div>
 <script nonce="${nonce}" src="${script}"></script>
 </body></html>`;

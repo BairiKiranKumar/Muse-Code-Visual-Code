@@ -1,6 +1,6 @@
 /* Webview state and the message protocol with the extension host.
  * Everything shown comes from the host; nothing is invented. */
-import { useSyncExternalStore } from 'react';
+import { useRef, useSyncExternalStore } from 'react';
 import { EFFORTS } from './format';
 import { parseExtensionMessage } from '../../src/shared/protocol-validate.js';
 
@@ -8,7 +8,20 @@ declare function acquireVsCodeApi(): { postMessage(message: unknown): void };
 const vscode = acquireVsCodeApi();
 export const send = (type: string, extra?: object) => vscode.postMessage({ type, ...extra });
 
-export type View = '' | 'history' | 'usage' | 'subagents' | 'tasks' | 'skills';
+export type View = '' | 'history' | 'usage' | 'subagents' | 'tasks' | 'skills' | 'about';
+export type IdentityInfo = {
+  extensionVersion: string;
+  cliVersion: string;
+  author: string;
+  github: string;
+  linkedin: string;
+  email: string;
+  license: string;
+  repository: string;
+  issues: string;
+  openSourceStatement: string;
+  displayName: string;
+};
 export type Menu = '' | 'more' | 'add' | 'mode' | 'model';
 export type Entry =
   | { key: string; type: 'item'; item: any; raw: string; output: string }
@@ -26,7 +39,9 @@ export type Subagent = { data: any; steps: any[]; live: string };
 export type Suggestion = { label: string; desc?: string };
 
 export const state = {
-  running: false, mode: 'ask', selectedMode: 'ask', modeBusy: false, autoConfirmDetail: '' as string,
+  running: false, mode: 'ask', selectedMode: 'ask', modeBusy: false, autoConfirmed: false,
+  autoConfirmDetail: '' as string,
+  modeDescriptions: {} as Record<string, string>,
   modeCard: null as null | { id: string; title: string; actions: { id: string; label: string }[] },
   composerQueue: [] as { id: string; text: string; imageCount: number; status?: string; statusLabel?: string }[],
   reviewOn: false, restricted: false, sessionId: '',
@@ -40,18 +55,46 @@ export const state = {
   activeFile: '', selectedLines: 0, includeContext: true,
   draft: '', suggest: null as null | { options: Suggestion[]; index: number; start: number },
   announcement: '', pinRequest: 0,
+  identity: null as IdentityInfo | null,
 };
 
 let version = 0;
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
+const notify = () => { version += 1; listeners.forEach((listener) => listener()); };
+
+/** itemId → transcript index for O(1) updates while streaming (B18). */
+export const itemIndex = new Map<string, number>();
+
+function syncItemIndex(transcript: Entry[]) {
+  itemIndex.clear();
+  transcript.forEach((entry, i) => { if (entry.type === 'item') itemIndex.set(entry.key, i); });
+}
+
 export function set(patch: Partial<typeof state>) {
   Object.assign(state, patch);
-  version += 1;
-  listeners.forEach((listener) => listener());
+  if ('transcript' in patch && patch.transcript) syncItemIndex(patch.transcript);
+  notify();
 }
+
+/** Selector-based store subscription: re-render only when the selected slice changes. */
+export function useStore<T>(selector: (s: typeof state) => T, isEqual: (a: T, b: T) => boolean = Object.is): T {
+  const last = useRef<{ snap: number; value: T }>({ snap: -1, value: undefined as T });
+  const getSnapshot = () => {
+    if (last.current.snap === version) return last.current.value;
+    const next = selector(state);
+    if (last.current.snap >= 0 && isEqual(last.current.value, next)) {
+      last.current.snap = version;
+      return last.current.value;
+    }
+    last.current = { snap: version, value: next };
+    return next;
+  };
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+}
+
 export function useApp() {
-  useSyncExternalStore(subscribe, () => version);
+  useSyncExternalStore(subscribe, () => version, () => version);
   return state;
 }
 
@@ -92,7 +135,7 @@ export const announce = (text: string) => {
 };
 
 export function cycleMode() {
-  const autoConfirmed = Boolean((state as unknown as { autoConfirmed?: boolean }).autoConfirmed);
+  const autoConfirmed = state.autoConfirmed;
   const order = state.restricted ? ['plan'] : autoConfirmed ? ['ask', 'accept', 'plan', 'auto'] : ['ask', 'accept', 'plan'];
   const current = state.selectedMode || state.mode;
   const next = order[(order.indexOf(current) + 1) % order.length];
@@ -196,21 +239,41 @@ function subagentFor(id: string, patch?: Partial<Subagent> & { data?: any }) {
   return next;
 }
 
+function entryFromItem(item: any): Extract<Entry, { type: 'item' }> {
+  return { key: item.itemId, type: 'item', item, raw: item.text || '', output: '' };
+}
+
 function upsert(item: any) {
   if (!item || !item.itemId) return;
   if (item.kind === 'subagent') subagentFor(item.subagentId || item.itemId, { data: item });
-  const at = state.transcript.findIndex((e) => e.key === item.itemId);
-  if (at < 0) {
+  const at = itemIndex.get(item.itemId);
+  if (at === undefined) {
+    const transcript = [...state.transcript, entryFromItem(item)];
     set({
-      transcript: [...state.transcript, { key: item.itemId, type: 'item', item, raw: item.text || '', output: '' }],
+      transcript,
       ...(item.kind === 'userMessage' ? { pinRequest: state.pinRequest + 1 } : {}),
     });
     return;
   }
   const transcript = [...state.transcript];
   const record = transcript[at] as Extract<Entry, { type: 'item' }>;
-  transcript[at] = { ...record, item: { ...record.item, ...item }, raw: item.text || record.raw };
+  transcript[at] = { ...record, item: { ...record.item, ...item }, raw: item.text ?? record.raw };
   set({ transcript });
+}
+
+function loadItems(items: any[]) {
+  pending.clear();
+  const started = typeof performance !== 'undefined' ? performance.now() : 0;
+  const transcript: Entry[] = items.filter((item) => item?.itemId).map(entryFromItem);
+  set({ transcript, pinRequest: state.pinRequest + (transcript.length ? 1 : 0) });
+  if (started && typeof window !== 'undefined') {
+    const metrics = (window as Window & { __panelMetrics?: Record<string, number> }).__panelMetrics || {};
+    metrics.lastItemsMs = performance.now() - started;
+    (window as Window & { __panelMetrics?: Record<string, number> }).__panelMetrics = metrics;
+  }
+  items.forEach((item) => {
+    if (item?.kind === 'subagent') subagentFor(item.subagentId || item.itemId, { data: item });
+  });
 }
 
 // Deltas arrive faster than the screen refreshes; apply them once per frame.
@@ -223,12 +286,18 @@ function addDelta(itemId: string, field: string, delta: string) {
 }
 function flush() {
   if (!pending.size) return;
-  const transcript = state.transcript.map((entry) => {
-    const bucket = entry.type === 'item' && pending.get(entry.key);
-    return bucket && entry.type === 'item' ? { ...entry, raw: entry.raw + bucket.raw, output: entry.output + bucket.output } : entry;
-  });
+  const transcript = [...state.transcript];
+  let changed = false;
+  for (const [itemId, bucket] of pending) {
+    const at = itemIndex.get(itemId);
+    if (at === undefined) continue;
+    const entry = transcript[at];
+    if (entry.type !== 'item') continue;
+    transcript[at] = { ...entry, raw: entry.raw + bucket.raw, output: entry.output + bucket.output };
+    changed = true;
+  }
   pending.clear();
-  set({ transcript });
+  if (changed) set({ transcript });
 }
 
 function addNotice(text: string, isError: boolean) {
@@ -248,22 +317,32 @@ const ON: Record<string, (m: any) => void> = {
   turnSummary: (m) => append({ key: `summary-${m.turnId}`, type: 'notice', text: m.text, isError: false }),
   transcriptLine: (m) => append({ key: nextKey('line'), type: 'notice', text: m.text, isError: false }),
   shellGate: ({ gate }) => addPrompt({ key: `shell-${gate.gateId}`, type: 'approval', approval: { ...gate, approvalId: gate.gateId, subject: gate.command, choices: [{ choiceId: 'allow', label: 'Run command' }, { choiceId: 'deny', label: 'Deny' }, { choiceId: 'allowRemember', label: "Don't ask again" }] }, busy: false }, `Run command: ${gate.command.slice(0, 60)}`),
-  status: (m) => set({
-    mode: m.mode || state.mode,
-    selectedMode: m.selectedMode || state.selectedMode,
-    modeBusy: Boolean(m.modeBusy),
-    ...(m.autoConfirmed != null ? { autoConfirmed: Boolean(m.autoConfirmed) } : {}),
-    sessionId: m.sessionId,
-    activeFile: m.activeFile,
-    selectedLines: m.selectedLines,
-    includeContext: m.includeContext,
-    title: m.title || 'New chat',
-    running: Boolean(m.running),
-    connecting: Boolean(m.connecting && !m.connected),
-    ...(m.connected ? { transcript: state.transcript.filter((e) => e.type !== 'setup') } : {}),
-  }),
+  status: (m) => {
+    const wasConnecting = state.connecting;
+    const wasRunning = state.running;
+    const connecting = Boolean(m.connecting && !m.connected);
+    const running = Boolean(m.running);
+    set({
+      mode: m.mode || state.mode,
+      selectedMode: m.selectedMode || state.selectedMode,
+      modeBusy: Boolean(m.modeBusy),
+      ...(m.autoConfirmed != null ? { autoConfirmed: Boolean(m.autoConfirmed) } : {}),
+      ...(m.modeDescriptions ? { modeDescriptions: m.modeDescriptions } : {}),
+      ...(m.connectionState != null ? { connectionState: m.connectionState } : {}),
+      sessionId: m.sessionId,
+      activeFile: m.activeFile,
+      selectedLines: m.selectedLines,
+      includeContext: m.includeContext,
+      title: m.title || 'New chat',
+      running,
+      connecting,
+      ...(m.connected ? { transcript: state.transcript.filter((e) => e.type !== 'setup') } : {}),
+    });
+    if (m.connected && wasConnecting) announce('Connected to Muse');
+    if (running && !wasRunning) announce('Muse started');
+  },
   env: (m) => set({ reviewOn: m.reviewOn, restricted: m.restricted, banners: m.banners || [] }),
-  items: (m) => m.items.forEach(upsert),
+  items: (m) => (Array.isArray(m.items) && m.items.length > 1 ? loadItems(m.items) : m.items.forEach(upsert)),
   item: (m) => upsert(m.item),
   delta: (m) => {
     if (state.transcript.some((e) => e.key === m.itemId)) addDelta(m.itemId, m.field, m.delta);
@@ -369,6 +448,21 @@ const ON: Record<string, (m: any) => void> = {
     if (existing && existing.type === 'setup') existing.reason = m.reason || existing.reason;
     else append({ key: nextKey('setup'), type: 'setup', reason: m.reason });
   },
+  identity: (m) => set({
+    identity: {
+      extensionVersion: String(m.extensionVersion || ''),
+      cliVersion: String(m.cliVersion || ''),
+      author: String(m.author || ''),
+      github: String(m.github || ''),
+      linkedin: String(m.linkedin || ''),
+      email: String(m.email || ''),
+      license: String(m.license || ''),
+      repository: String(m.repository || ''),
+      issues: String(m.issues || ''),
+      openSourceStatement: String(m.openSourceStatement || ''),
+      displayName: String(m.displayName || ''),
+    },
+  }),
 };
 
 export function setEffort(effort: string) {

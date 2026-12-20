@@ -50,3 +50,12 @@ Lanes still add lines below this summary. Foundation work (F0–F7) is listed un
 - B-4: Usage pipeline per 5.3 with `usageViewModel`, `observedAtMs`, and CLI `reason` preserved (B10, B11).
 - B-5: Recheck CLI install/sign-in when the terminal closes or the window regains focus (B14).
 - B-6: Chat workspace root pinning, debounced visible-only status posts, and `extensionKind: workspace` (B17, B18).
+
+### Panel
+
+- D-1: React error boundaries around the panel, each transcript entry and each approval card, with Reload panel and Copy details (B9).
+- D-2: Selector-based store, transcript index, batched history load, per-block Markdown updates, content-visibility, HTML skeleton, and harness performance targets (B18, 6.8).
+- D-4: VS Code theme token mapping, HC light/dark class handling, theme screenshots, axe color-contrast (6.5, B20). Adds `@axe-core/playwright` for automated a11y checks.
+- D-7: WCAG-oriented panel a11y, approval focus guard (B5), screen-reader announcements, NVDA checklist doc (6.6).
+- D-8: Responsive layout checks and screenshots at 6.7 sizes; model picker moves into + menu below 340 px.
+- D-9: About view in More menu with identity.json content and extension-gated external links (section 7).

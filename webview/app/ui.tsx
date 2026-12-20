@@ -1,5 +1,5 @@
 /* Small pieces shared by the panel, all built from BoardUI components and tokens. */
-import { useState, type ComponentType, type ReactNode } from 'react';
+import { memo, useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { Button as AriaButton, Disclosure as AriaDisclosure, DisclosurePanel, Focusable } from 'react-aria-components';
 import { RiArrowRightSLine, RiCheckLine, RiCircleLine, RiCloseCircleFill, RiErrorWarningFill, RiFileCopyLine } from '@remixicon/react';
 import markdown from '../markdown';
@@ -114,13 +114,21 @@ function followLink(event: React.MouseEvent) {
   if (target?.dataset.action === 'openFile') send('openFile', { filePath: target.dataset.path, line: target.dataset.line });
 }
 
-export function Markdown({ text, muted }: { text: string; muted?: boolean }) {
+const MdHtmlBlock = memo(function MdHtmlBlock({ html }: { html: string }) {
+  return <div className="contents" dangerouslySetInnerHTML={{ __html: html }} />;
+});
+
+const MdCodeBlock = memo(function MdCodeBlock({ lang, code }: { lang: string; code: string }) {
+  return <CodeBlock lang={lang} code={code} />;
+});
+
+export const Markdown = memo(function Markdown({ text, muted, blockKey }: { text: string; muted?: boolean; blockKey?: string }) {
+  const blocks = useMemo(() => markdown.blocks(text), [text]);
   return (
     <div className={cx('md flex w-full min-w-0 flex-col gap-2 break-words text-body-regular', muted ? 'text-text-secondary' : 'text-text-primary')} onClick={followLink}>
-      {markdown.blocks(text).map((block, i) => (block.type === 'code'
-        ? <CodeBlock key={i} lang={block.lang} code={block.code} />
-        // markdown.js escapes all input before it adds any markup.
-        : <div key={i} className="contents" dangerouslySetInnerHTML={{ __html: block.html }} />))}
+      {blocks.map((block, i) => (block.type === 'code'
+        ? <MdCodeBlock key={`${blockKey || ''}:${i}:c:${block.code.length}`} lang={block.lang} code={block.code} />
+        : <MdHtmlBlock key={`${blockKey || ''}:${i}:h:${block.html.length}`} html={block.html} />))}
     </div>
   );
-}
+});

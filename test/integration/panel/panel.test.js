@@ -20,3 +20,26 @@ test('panel harness loads bundle and accepts extension messages', async () => {
   assert.ok(sent.some((m) => m.type === 'ready'));
   await browser.close();
 });
+
+test('B9: one transcript entry error leaves the rest working', async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  await page.addInitScript(() => { window.__panelForceError = 'bad-entry'; });
+  await page.goto(url);
+  await page.waitForFunction(() => window.__panelSent?.some((m) => m.type === 'ready'), { timeout: 15000 });
+  await page.evaluate(() => {
+    window.postMessage({
+      type: 'items',
+      items: [
+        { itemId: 'ok-1', kind: 'userMessage', text: 'First message', status: 'completed' },
+        { itemId: 'bad-entry', kind: 'agentMessage', text: 'Will throw', status: 'completed' },
+        { itemId: 'ok-2', kind: 'userMessage', text: 'Third message', status: 'completed' },
+      ],
+    }, '*');
+  });
+  await page.waitForFunction(() => document.body.innerText.includes('First message'), { timeout: 5000 });
+  await page.waitForFunction(() => document.body.innerText.includes('Third message'), { timeout: 5000 });
+  assert.ok((await page.innerText('body')).includes('Reload panel'));
+  assert.ok(!(await page.innerText('body')).includes('Will throw'));
+  await browser.close();
+});

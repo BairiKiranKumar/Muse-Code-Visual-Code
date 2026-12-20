@@ -6,9 +6,9 @@ export type PanelMessageType =
   | 'rename' | 'loadSessions' | 'setModel' | 'setEffort' | 'refreshUsage' | 'refreshTasks' | 'refreshSkills'
   | 'queryFiles' | 'openTerminal' | 'checkSetup' | 'installCli' | 'login' | 'recheck' | 'toggleContext'
   | 'approvalChoice' | 'answerQuestion' | 'subagentControl' | 'taskStop' | 'attachFile' | 'attachImage'
-  | 'pasteImage' | 'removeImage' | 'openFile' | 'viewPatch' | 'viewOutput' | 'openSettings' | 'openExternal'
+  | 'pasteImage' | 'removeImage'   | 'openFile' | 'viewPatch' | 'viewOutput' | 'openSettings' | 'openExternal'
   | 'confirmAuto' | 'modeCardAction' | 'editQueued' | 'removeQueued' | 'retrySend' | 'shellGateDecision'
-  | 'transcriptAction' | 'trustDecision' | 'connectionAction';
+  | 'transcriptAction' | 'trustDecision' | 'connectionAction' | 'sendFeedback';
 
 export type ExtensionMessageType =
   | 'reset' | 'status' | 'env' | 'items' | 'item' | 'delta' | 'subagentStep' | 'subagentDelta' | 'approval'
@@ -17,7 +17,7 @@ export type ExtensionMessageType =
   | 'tasks' | 'history' | 'showPanel' | 'focusModel' | 'focusMode' | 'focusRewind' | 'focusComposer'
   | 'fileSuggestions' | 'images' | 'insertText' | 'prefill' | 'notice' | 'setupCard' | 'autoConfirm'
   | 'modeCard' | 'composerQueue' | 'turnSummary' | 'transcriptLine' | 'shellGate'
-  | 'connection' | 'trustCard';
+  | 'connection' | 'trustCard' | 'identity';
 
 export type PanelMessage = { type: PanelMessageType; [key: string]: unknown };
 export type ExtensionMessage = { type: ExtensionMessageType; [key: string]: unknown };

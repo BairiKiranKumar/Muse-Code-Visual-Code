@@ -7,6 +7,16 @@ const { hashOf } = require('../security/checkpoints');
 const { config, workspaceRoot, folderOf, hasWorkspace } = require('../host/config');
 const { renderHtml } = require('../panel/webview');
 const { parsePanelMessage, parseExtensionMessage } = require('../shared/protocol-validate');
+const identity = require('../shared/identity.json');
+const pkg = require('../../package.json');
+
+const IDENTITY_URLS = new Set([
+  identity.github,
+  identity.linkedin,
+  identity.repository,
+  identity.issues,
+  identity.email ? `mailto:${identity.email}` : '',
+].filter(Boolean));
 const {
   PROFILES, IMAGE_TYPES, FILE_EXCLUDE, virtualDocs, virtualUri, cap, sanitizeItem, parseArgs, readBytes,
   relative, resolveInWorkspace, ideContext,
@@ -174,6 +184,12 @@ async function onMessage(msg) {
         this.postImages();
         this.postEnv();
         this.postStatus();
+        this.post({
+          type: 'identity',
+          extensionVersion: pkg.version,
+          cliVersion: this.host.cliVersion || 'unknown',
+          ...identity,
+        });
         if (this.session) {
           this.post({ type: 'reset' });
           this.replay();
@@ -282,10 +298,16 @@ async function onMessage(msg) {
         break;
       }
       case 'openExternal': {
-        const url = String(msg.url || 'https://muse.meta.com');
-        if (/^https:\/\//i.test(url)) await vscode.env.openExternal(vscode.Uri.parse(url));
+        const url = String(msg.url || '');
+        if (IDENTITY_URLS.has(url)) await vscode.env.openExternal(vscode.Uri.parse(url));
+        else this.host.output.appendLine('Blocked external URL from panel (not in identity.json).');
         break;
       }
+      case 'sendFeedback':
+        await vscode.commands.executeCommand('museCode.sendFeedback').catch(() => {
+          if (identity.email) return vscode.env.openExternal(vscode.Uri.parse(`mailto:${identity.email}`));
+        });
+        break;
       default: break;
     }
   

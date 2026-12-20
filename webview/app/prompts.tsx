@@ -1,5 +1,5 @@
 /* Anything waiting for your answer, docked above the composer. */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { RiFileEditLine, RiListCheck3, RiQuestionLine, RiShieldKeyholeLine } from '@remixicon/react';
 import { Button } from '@/components/base/buttons/button';
 import { Chip } from '@/components/base/badges/chip';
@@ -9,14 +9,27 @@ import { Kbd } from '@/components/base/kbd/kbd';
 import { Radio, RadioGroup } from '@/components/base/radio/radio';
 import { cx } from '@/utils/cx';
 import { plural, toolName } from './format';
-import { composer, dismissPrompt, focusComposer, markBusy, send, state, type Prompt } from './host';
+import { dismissPrompt, focusComposer, markBusy, send, type Prompt } from './host';
+import { PanelErrorBoundary } from './error-boundary';
 import { CARD, ErrorLine, SHRINK, type Icon } from './ui';
+
+const PromptArmed = createContext(true);
+
+function useChoiceGuard() {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setArmed(true), 500);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return armed;
+}
 
 function Choice({ n, primary, disabled, title, onClick, children }:
   { n: number; primary?: boolean; disabled?: boolean; title?: string; onClick: () => void; children: ReactNode }) {
+  const armed = useContext(PromptArmed);
   return (
-    <Button data-choice variant={primary ? 'primary' : 'secondary'} size="small" disabled={disabled} title={title} onClick={onClick}
-      className={cx('h-auto min-h-8 w-full justify-start gap-2 text-start whitespace-normal', SHRINK)}>
+    <Button data-choice variant={primary ? 'primary' : 'secondary'} size="small" disabled={disabled || !armed} title={title} onClick={onClick}
+      className={cx('min-h-6 h-auto min-w-6 w-full justify-start gap-2 text-start whitespace-normal', SHRINK)}>
       <span className="flex items-center gap-2">
         <Kbd aria-hidden>{n}</Kbd>
         <span className="min-w-0 break-words">{children}</span>
@@ -25,22 +38,21 @@ function Choice({ n, primary, disabled, title, onClick, children }:
   );
 }
 
-/** A card that takes keyboard focus when it arrives, unless you are busy typing. */
+/** Waiting cards never steal focus from the composer (B5); Ctrl+Enter moves here from main.tsx. */
 function PromptCard({ id, label, icon: CardIcon, title, extra, children }:
   { id: string; label: string; icon: Icon; title: ReactNode; extra?: ReactNode; children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!composer.current?.value && !state.view) ref.current?.querySelector<HTMLElement>('[data-choice]')?.focus({ preventScroll: true });
-  }, []);
+  const armed = useChoiceGuard();
   return (
-    <div ref={ref} data-prompt={id} role="group" aria-label={label} className={cx(CARD, 'shrink-0')}>
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <CardIcon className="size-5 shrink-0 text-foreground-icon-secondary" aria-hidden />
-        <span className="min-w-[8rem] flex-1 text-body-medium break-words text-text-primary">{title}</span>
-        {extra}
+    <PromptArmed.Provider value={armed}>
+      <div data-prompt={id} role="group" aria-label={label} className={cx(CARD, 'shrink-0')}>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <CardIcon className="size-5 shrink-0 text-foreground-icon-secondary" aria-hidden />
+          <span className="min-w-[8rem] flex-1 text-body-medium break-words text-text-primary">{title}</span>
+          {extra}
+        </div>
+        {children}
       </div>
-      {children}
-    </div>
+    </PromptArmed.Provider>
   );
 }
 
@@ -173,11 +185,19 @@ function Plan({ prompt }: { prompt: Extract<Prompt, { type: 'plan' }> }) {
 
 export function Prompts({ prompts }: { prompts: Prompt[] }) {
   return (
-    <div id="prompts" role="region" aria-label="Waiting for your answer" className="flex max-h-[55vh] flex-col gap-2 overflow-y-auto empty:hidden">
-      {prompts.map((prompt) => (prompt.type === 'review' ? <Review key={prompt.key} prompt={prompt} />
-        : prompt.type === 'approval' ? <Approval key={prompt.key} prompt={prompt} />
-          : prompt.type === 'question' ? <Question key={prompt.key} prompt={prompt} />
-            : <Plan key={prompt.key} prompt={prompt} />))}
+    <div id="prompts" role="region" aria-label="Waiting for your answer" aria-live="polite" aria-relevant="additions text"
+      className="flex max-h-[55vh] flex-col gap-2 overflow-y-auto empty:hidden">
+      {prompts.map((prompt) => {
+        const inner = prompt.type === 'review' ? <Review prompt={prompt} />
+          : prompt.type === 'approval' ? <Approval prompt={prompt} />
+            : prompt.type === 'question' ? <Question prompt={prompt} />
+              : <Plan prompt={prompt} />;
+        return (
+          <PanelErrorBoundary key={prompt.key} label="a decision card" compact>
+            {inner}
+          </PanelErrorBoundary>
+        );
+      })}
     </div>
   );
 }

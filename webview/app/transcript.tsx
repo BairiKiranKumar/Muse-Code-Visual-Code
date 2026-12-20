@@ -1,5 +1,6 @@
 /* The conversation: your messages, Muse's replies and everything it did on the way. */
 import { memo } from 'react';
+import { useStore, type Entry } from './host';
 import { RiArrowGoBackLine, RiFileEditLine, RiSearchLine, RiTerminalBoxLine, RiFileTextLine, RiToolsLine, RiGlobalLine, RiRobot2Line } from '@remixicon/react';
 import { Button } from '@/components/base/buttons/button';
 import { LinkButton } from '@/components/base/buttons/link-button';
@@ -8,7 +9,7 @@ import { Divider } from '@/components/base/divider/divider';
 import { Notification } from '@/components/base/notification/notification';
 import { cx } from '@/utils/cx';
 import { fileName, fmtNum, isLive, lines, parseArgs, plural, pretty, statusWord, toolName } from './format';
-import { send, type Entry, type Subagent } from './host';
+import { send, type Subagent } from './host';
 import { CARD, Clip, Disclosure, ErrorLine, IconButton, Markdown, StatusIcon, type Icon } from './ui';
 
 const TOOL_ICONS: Record<string, Icon> = {
@@ -162,9 +163,25 @@ export function SubagentCard({ sub }: { sub: Subagent }) {
   );
 }
 
+const sameAgentEntry = (a?: Extract<Entry, { type: 'item' }>, b?: Extract<Entry, { type: 'item' }>) => (
+  a === b || Boolean(a && b && a.raw === b.raw && a.output === b.output && a.item === b.item)
+);
+
+function AgentMessageBody({ itemId }: { itemId: string }) {
+  const entry = useStore(
+    (s) => s.transcript.find((e) => e.key === itemId && e.type === 'item') as Extract<Entry, { type: 'item' }> | undefined,
+    sameAgentEntry,
+  );
+  if (!entry) return null;
+  const text = entry.raw || entry.item.text || '';
+  return text ? <><h2 className="sr-only">Muse</h2><Markdown text={text} blockKey={itemId} /></> : null;
+}
+
 /** Returns null for items with nothing to show. */
 function ItemBody({ entry, sub }: { entry: Extract<Entry, { type: 'item' }>; sub?: Subagent }) {
   const { item, raw, output } = entry;
+  const force = typeof window !== 'undefined' && (window as Window & { __panelForceError?: string }).__panelForceError;
+  if (force && item.itemId === force) throw new Error('Forced error for testing');
   switch (item.kind) {
     // Muse's own background reminders; nothing in them is for the reader.
     case 'reminderChild': return null;
@@ -180,10 +197,8 @@ function ItemBody({ entry, sub }: { entry: Extract<Entry, { type: 'item' }>; sub
           </div>
         </div>
       );
-    case 'agentMessage': {
-      const text = raw || item.text || '';
-      return text ? <><h2 className="sr-only">Muse</h2><Markdown text={text} /></> : null;
-    }
+    case 'agentMessage':
+      return <AgentMessageBody itemId={item.itemId} />;
     case 'reasoning': {
       const text = (Array.isArray(item.summary) ? item.summary.join('\n') : '') || raw || item.text || '';
       const took = item.durationMs >= 1000 ? ` for ${Math.round(item.durationMs / 1000)}s` : '';
@@ -230,7 +245,7 @@ export const TranscriptEntry = memo(function TranscriptEntry({ entry, sub }: { e
   if (entry.type === 'item') {
     const { item } = entry;
     return (
-      <article className="flex min-w-0 flex-col empty:hidden">
+      <article className="transcript-entry flex min-w-0 flex-col empty:hidden">
         <ItemBody entry={entry} sub={sub} />
         {item.kind === 'toolCall' ? null : <span className="sr-only">{item.status ? statusWord(item.status) : ''}</span>}
       </article>
