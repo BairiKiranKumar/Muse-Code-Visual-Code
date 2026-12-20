@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [3.0.0] - Unreleased
 
 - E1: Marketplace metadata (publisher, author, repository, bugs) and **Muse Code: Send Feedback**.
+- E2: Marketplace README with recorded panel screenshots, modes contract, privacy and limits.
 
 ### Security
 
