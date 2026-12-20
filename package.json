@@ -320,12 +320,14 @@
           "enum": [
             "ask",
             "accept",
-            "plan"
+            "plan",
+            "auto"
           ],
           "enumDescriptions": [
             "Ask before edits",
             "Edit automatically",
-            "Plan mode (read-only)"
+            "Plan mode (read-only)",
+            "Auto (approve everything without asking)"
           ],
           "default": "ask",
           "scope": "application",

@@ -39,7 +39,7 @@ test('settings install: never overwrites a file it cannot parse, and backs up', 
   hooks.installHook({ file, command: `${dir}/review/hook.cmd`, dir });
   const data = JSON.parse(fs.readFileSync(file, 'utf8'));
   assert.equal(data.contributor_mode_enabled, false);
-  assert.equal(data.hooks.PreToolUse[0].matcher, 'write_file|edit_file');
+  assert.equal(data.hooks.PreToolUse[0].matcher, hooks.MATCHER);
   assert.equal(fs.readFileSync(`${file}.muse-code-backup`, 'utf8'), '{"contributor_mode_enabled":false}');
   hooks.uninstallHook({ file, dir });
   assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).hooks, undefined);

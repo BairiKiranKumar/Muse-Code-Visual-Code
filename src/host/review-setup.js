@@ -72,6 +72,8 @@ async function routeReview(payload, signal) {
     if (!controller || !this.controllers.has(controller)) {
       return { decision: 'deny', reason: 'The chat that asked for this edit was closed, so nobody can review it.' };
     }
+    const pm = require('../shared/permission-modes');
+    if (pm.isShellTool(payload.tool_name)) return controller.shellGate(payload, signal);
     return controller.reviewEdit(payload, signal);
   
 }

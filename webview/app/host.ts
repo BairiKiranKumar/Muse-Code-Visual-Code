@@ -24,7 +24,10 @@ export type Subagent = { data: any; steps: any[]; live: string };
 export type Suggestion = { label: string; desc?: string };
 
 export const state = {
-  running: false, mode: 'ask', reviewOn: false, restricted: false, sessionId: '',
+  running: false, mode: 'ask', selectedMode: 'ask', modeBusy: false, autoConfirmDetail: '' as string,
+  modeCard: null as null | { id: string; title: string; actions: { id: string; label: string }[] },
+  composerQueue: [] as { id: string; text: string; imageCount: number }[],
+  reviewOn: false, restricted: false, sessionId: '',
   title: 'New chat', connecting: false,
   view: '' as View, menu: '' as Menu,
   transcript: [] as Entry[], prompts: [] as Prompt[], subagents: {} as Record<string, Subagent>,
@@ -87,10 +90,13 @@ export const announce = (text: string) => {
 };
 
 export function cycleMode() {
-  const order = state.restricted ? ['plan'] : ['ask', 'accept', 'plan'];
-  const next = order[(order.indexOf(state.mode) + 1) % order.length];
+  const autoConfirmed = Boolean((state as unknown as { autoConfirmed?: boolean }).autoConfirmed);
+  const order = state.restricted ? ['plan'] : autoConfirmed ? ['ask', 'accept', 'plan', 'auto'] : ['ask', 'accept', 'plan'];
+  const current = state.selectedMode || state.mode;
+  const next = order[(order.indexOf(current) + 1) % order.length];
   send('setMode', { mode: next });
-  announce({ ask: 'Ask before edits', accept: 'Edit automatically', plan: 'Plan mode' }[next] || next);
+  const labels: Record<string, string> = { ask: 'Ask before edits', accept: 'Edit automatically', plan: 'Plan', auto: 'Auto' };
+  announce(labels[next] || next);
 }
 
 export function showView(view: View) {
@@ -234,8 +240,17 @@ const ON: Record<string, (m: any) => void> = {
     pending.clear();
     set({ transcript: [], prompts: [], subagents: {}, context: null, tokens: '', todos: [], title: 'New chat', pinRequest: state.pinRequest + 1 });
   },
+  autoConfirm: (m) => set({ autoConfirmDetail: m.detail || '' }),
+  modeCard: (m) => set({ modeCard: m.card || null }),
+  composerQueue: (m) => set({ composerQueue: m.items || [] }),
+  turnSummary: (m) => append({ key: `summary-${m.turnId}`, type: 'notice', text: m.text, isError: false }),
+  transcriptLine: (m) => append({ key: nextKey('line'), type: 'notice', text: m.text, isError: false }),
+  shellGate: ({ gate }) => addPrompt({ key: `shell-${gate.gateId}`, type: 'approval', approval: { ...gate, approvalId: gate.gateId, subject: gate.command, choices: [{ choiceId: 'allow', label: 'Run command' }, { choiceId: 'deny', label: 'Deny' }, { choiceId: 'allowRemember', label: "Don't ask again" }] }, busy: false }, `Run command: ${gate.command.slice(0, 60)}`),
   status: (m) => set({
     mode: m.mode || state.mode,
+    selectedMode: m.selectedMode || state.selectedMode,
+    modeBusy: Boolean(m.modeBusy),
+    ...(m.autoConfirmed != null ? { autoConfirmed: Boolean(m.autoConfirmed) } : {}),
     sessionId: m.sessionId,
     activeFile: m.activeFile,
     selectedLines: m.selectedLines,

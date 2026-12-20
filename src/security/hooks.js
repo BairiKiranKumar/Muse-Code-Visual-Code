@@ -13,7 +13,7 @@ const os = require('os');
 const path = require('path');
 const { writeAtomic } = require('../review/review-server');
 
-const MATCHER = 'write_file|edit_file';
+const MATCHER = 'write_file|edit_file|powershell|bash|shell|sh';
 const TIMEOUT_SECONDS = 1800;
 
 function settingsPath(env = process.env) {

@@ -6,14 +6,17 @@ export type PanelMessageType =
   | 'rename' | 'loadSessions' | 'setModel' | 'setEffort' | 'refreshUsage' | 'refreshTasks' | 'refreshSkills'
   | 'queryFiles' | 'openTerminal' | 'checkSetup' | 'installCli' | 'login' | 'recheck' | 'toggleContext'
   | 'approvalChoice' | 'answerQuestion' | 'subagentControl' | 'taskStop' | 'attachFile' | 'attachImage'
-  | 'pasteImage' | 'removeImage' | 'openFile' | 'viewPatch' | 'viewOutput' | 'openSettings' | 'openExternal';
+  | 'pasteImage' | 'removeImage' | 'openFile' | 'viewPatch' | 'viewOutput' | 'openSettings' | 'openExternal'
+  | 'confirmAuto' | 'modeCardAction' | 'editQueued' | 'removeQueued' | 'retrySend' | 'shellGateDecision'
+  | 'transcriptAction';
 
 export type ExtensionMessageType =
   | 'reset' | 'status' | 'env' | 'items' | 'item' | 'delta' | 'subagentStep' | 'subagentDelta' | 'approval'
   | 'approvalResolved' | 'review' | 'reviewResolved' | 'unreviewed' | 'question' | 'questionSettled'
   | 'turnEnded' | 'usage' | 'contextUsage' | 'tokenUsage' | 'todos' | 'models' | 'sessionSetting' | 'skills'
   | 'tasks' | 'history' | 'showPanel' | 'focusModel' | 'focusMode' | 'focusRewind' | 'focusComposer'
-  | 'fileSuggestions' | 'images' | 'insertText' | 'prefill' | 'notice' | 'setupCard';
+  | 'fileSuggestions' | 'images' | 'insertText' | 'prefill' | 'notice' | 'setupCard' | 'autoConfirm'
+  | 'modeCard' | 'composerQueue' | 'turnSummary' | 'transcriptLine' | 'shellGate';
 
 export type PanelMessage = { type: PanelMessageType; [key: string]: unknown };
 export type ExtensionMessage = { type: ExtensionMessageType; [key: string]: unknown };

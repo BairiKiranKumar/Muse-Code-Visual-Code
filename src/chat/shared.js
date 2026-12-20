@@ -6,7 +6,7 @@ const path = require('path');
 const fmt = require('../shared/format');
 const { config, workspaceRoot, folderOf } = require('../host/config');
 
-const PROFILES = { ask: ':ask-me', accept: ':ask-me', plan: ':read-only', auto: ':auto-review' };
+const { PROFILES } = require('../shared/permission-modes');
 const IMAGE_TYPES = ['png', 'jpg', 'jpeg', 'gif', 'webp'];
 const FILE_EXCLUDE = '**/{node_modules,.git,dist,build,out,.next,coverage}/**';
 const REVIEW_SCHEME = 'muse-review';
