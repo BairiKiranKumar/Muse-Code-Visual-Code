@@ -21,7 +21,15 @@ async function ensureSession(force) {
       let session = null;
       if (this.sessionId) {
         try { session = await this.openSession(client, this.sessionId); }
-        catch (err) { this.host.output.appendLine(`Resume failed (${err.message}); starting a new chat.`); }
+        catch (err) {
+          const failedId = this.sessionId;
+          this.post({
+            type: 'transcriptLine',
+            text: `Could not resume the last chat (${err.message}). It stays in history — open it from /history or start a new chat.`,
+            actions: [{ id: 'openHistory', label: 'Open history' }],
+          });
+          this.host.output.appendLine(`Resume failed (${err.message}); starting a new chat (was ${failedId}).`);
+        }
       }
       if (!session) {
         this.sessionId = '';

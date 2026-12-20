@@ -31,7 +31,10 @@ function handleEvent(event) {
     const params = (event.frame && event.frame.params) || {};
     this.ownChild(event.subagent && event.subagent.childSessionId);
     this.ownChild(event.item && event.item.kind === 'subagent' && event.item.childSessionId);
-    if (method === 'item/completed' && event.item) this.checkWrite(event.item);
+    if (method === 'item/completed' && event.item) {
+      this.checkWrite(event.item);
+      this.maybeSandboxNotice(event.item);
+    }
     if (event.subagent) {
       if (event.item) this.post({ type: 'subagentStep', subagentId: event.subagent.subagentId, item: sanitizeItem(event.item) });
       else if (method === 'item/delta') {
@@ -90,7 +93,11 @@ function ownChild(sessionId) {
     if (!sessionId || this.childSessions.has(sessionId)) return;
     this.childSessions.add(sessionId);
     this.host.own(sessionId, this).catch((err) => this.host.output.appendLine(err.message));
-  
+    if (this.session) {
+      this.applyModeToSession(sessionId, this.mode).catch((err) => {
+        this.host.output.appendLine(`Subagent mode: ${err.message}`);
+      });
+    }
 }
 
 function turnEnded(params) {
@@ -115,6 +122,8 @@ function turnEnded(params) {
     this.stopped = false;
     this.refreshUsage().catch(() => {});
     this.refreshTasks().catch(() => {});
+    this.flushQueueAfterTurn().catch(() => {});
+    this.postTurnSummary(params);
   
 }
 
@@ -134,6 +143,16 @@ function postQuestion(prompt) {
   
 }
 
+function maybeSandboxNotice(item) {
+  if (!item || item.kind !== 'toolCall' || item.status === 'completed') return;
+  const blob = [
+    item.failureReason, item.visibleOutput, item.result && item.result.text, item.toolSummary,
+  ].filter(Boolean).join(' ');
+  if (!/sandbox enforcement unavailable|setup_required/i.test(blob)) return;
+  const pm = require('../shared/permission-modes');
+  this.post({ type: 'transcriptLine', text: pm.SANDBOX_SETUP_TRANSCRIPT });
+}
+
 function connectFailed(err) {
     const message = String((err && err.message) || err);
     this.host.output.appendLine(`Connect failed: ${message}`);
@@ -150,5 +169,6 @@ module.exports = {
   ownChild,
   turnEnded,
   postQuestion,
+  maybeSandboxNotice,
   connectFailed,
 };

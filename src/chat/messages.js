@@ -13,6 +13,22 @@ const {
 async function send(msg) {
     const prompt = String(msg.text || '').trim();
     if (!prompt && !this.pendingImages.length) return;
+    const imagesForSend = [...this.pendingImages];
+    if (this.running || this.connecting) {
+      const id = `q-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+      this.messageQueue.push({
+        id,
+        text: prompt || 'See the attached image.',
+        images: [...this.pendingImages],
+        effort: msg.effort,
+        failedAt: 0,
+      });
+      this.pendingImages = [];
+      this.postImages();
+      this.postQueue();
+      this.flushQueueAfterTurn();
+      return;
+    }
     const slash = fmt.parseSlash(prompt);
     if (slash) { await this.handleSlash(slash); return; }
 
@@ -20,6 +36,8 @@ async function send(msg) {
     try { session = await this.ensureSession(); }
     catch (err) {
       this.connectFailed(err);
+      this.pendingImages = imagesForSend;
+      this.postImages();
       this.post({ type: 'prefill', text: prompt });
       return;
     }
@@ -27,6 +45,7 @@ async function send(msg) {
     const skillMatch = /^\/([\w:-]+)\s*([\s\S]*)$/.exec(prompt);
     const skill = skillMatch && this.skills.find((s) => s.selector === skillMatch[1] || (s.aliases || []).includes(skillMatch[1]));
     const context = ideContext(prompt);
+    /** @type {object[]} */
     const input = skill
       ? [{ type: 'skill', selector: skill.selector, arguments: skillMatch[2].trim() || undefined }]
       : [{ type: 'text', text: prompt || 'See the attached image.' }];
@@ -39,11 +58,6 @@ async function send(msg) {
 
     this.stopped = false;
     try {
-      if (this.running && this.currentTurn) {
-        await this.currentTurn.steer({ input });
-        this.notice('Added to the running turn.');
-        return;
-      }
       const effort = msg.effort || config().get('reasoningEffort');
       const turn = await session.sendUserTurn({
         input,
@@ -58,6 +72,9 @@ async function send(msg) {
       turn.completed.then(() => { if (this.currentTurn === turn) this.currentTurn = null; }).catch(() => {});
     } catch (err) {
       this.notice(`Send failed: ${err.message}`, true);
+      this.pendingImages = imagesForSend;
+      this.postImages();
+      this.enqueueFailedSend(prompt, imagesForSend, msg.effort);
       this.post({ type: 'prefill', text: prompt });
     }
   
@@ -101,7 +118,85 @@ async function dispatchSubagent(role, task) {
   
 }
 
-async function handleSlash({ name, args }) { name, args 
+async function handleSlash({ name, args }) {
+  try {
+    switch (name) {
+      case 'compact': await this.compact(); break;
+      case 'clear': case 'new': await this.newChat(); break;
+      case 'model': if (args) await this.setModel(args); else this.post({ type: 'focusModel' }); break;
+      case 'effort': if (args) await this.setEffort(args); else this.post({ type: 'focusModel' }); break;
+      case 'approval': this.post({ type: 'focusMode' }); break;
+      case 'history': await this.showHistory(); break;
+      case 'fork': await this.fork(); break;
+      case 'rename': await this.rename(this.sessionId, args); break;
+      case 'rewind': this.post({ type: 'focusRewind' }); break;
+      case 'usage': this.post({ type: 'showPanel', panel: 'usage' }); await this.refreshUsage(true); break;
+      case 'skills': await this.refreshSkills(); this.post({ type: 'showPanel', panel: 'skills' }); break;
+      case 'tasks': await this.refreshTasks(); this.post({ type: 'showPanel', panel: 'tasks' }); break;
+      case 'subagents': this.post({ type: 'showPanel', panel: 'subagents' }); break;
+      case 'agent': {
+        const m = /^(\S+)\s+([\s\S]+)$/.exec(args);
+        if (m) await this.dispatchSubagent(m[1], m[2]);
+        else this.post({ type: 'showPanel', panel: 'subagents' });
+        break;
+      }
+      case 'recap': {
+        const session = await this.ensureSession();
+        await session.requestRecap();
+        this.notice('Recap requested.');
+        break;
+      }
+      default:
+        this.notice('Commands: /new /model /compact /history /rewind /fork /rename /usage /agent /subagents /skills /tasks /recap');
+    }
+  } catch (err) { this.notice(`/${name} failed: ${err.message}`, true); }
+}
+
+function postQueue() {
+  this.post({
+    type: 'composerQueue',
+    items: this.messageQueue.map((q) => ({
+      id: q.id,
+      text: q.text,
+      imageCount: (q.images || []).length,
+    })),
+  });
+}
+
+function editQueued(id, text) {
+  const entry = this.messageQueue.find((q) => q.id === id);
+  if (entry) {
+    entry.text = String(text || '');
+    this.postQueue();
+  }
+}
+
+function removeQueued(id) {
+  const before = this.messageQueue.length;
+  this.messageQueue = this.messageQueue.filter((q) => q.id !== id);
+  if (this.messageQueue.length !== before) this.postQueue();
+}
+
+async function retrySend(id) {
+  const entry = this.messageQueue.find((q) => q.id === id);
+  if (!entry) return;
+  this.messageQueue = this.messageQueue.filter((q) => q.id !== id);
+  this.postQueue();
+  this.pendingImages = [...(entry.images || [])];
+  this.postImages();
+  await this.send({ text: entry.text, ...(entry.effort ? { effort: entry.effort } : {}) });
+}
+
+function enqueueFailedSend(prompt, images, effort) {
+  const id = `q-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+  this.messageQueue.push({
+    id,
+    text: prompt,
+    images: [...(images || [])],
+    effort,
+    failedAt: Date.now(),
+  });
+  this.postQueue();
 }
 
 async function compact() {
@@ -174,6 +269,17 @@ async function fork() {
   
 }
 
+async function flushQueueAfterTurn() {
+  if (!this.messageQueue.length) return;
+  if (this.running || this.connecting) return;
+  const next = this.messageQueue.shift();
+  if (!next) return;
+  this.postQueue();
+  this.pendingImages = [...(next.images || [])];
+  this.postImages();
+  await this.send({ text: next.text, ...(next.effort ? { effort: next.effort } : {}) });
+}
+
 module.exports = {
   send,
   effortSupported,
@@ -188,4 +294,10 @@ module.exports = {
   switchTo,
   resume,
   fork,
+  postQueue,
+  editQueued,
+  removeQueued,
+  retrySend,
+  enqueueFailedSend,
+  flushQueueAfterTurn,
 };
