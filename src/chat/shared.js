@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const fmt = require('../shared/format');
 const { config, workspaceRoot, folderOf } = require('../host/config');
+const { resolveCandidatePath, workspaceFolderPaths } = require('../security/paths');
 
 const PROFILES = { ask: ':ask-me', accept: ':ask-me', plan: ':read-only', auto: ':auto-review' };
 const IMAGE_TYPES = ['png', 'jpg', 'jpeg', 'gif', 'webp'];
@@ -92,8 +93,12 @@ function ideContext(prompt) {
       parts.push(`Diagnostics in ${rel}:\n${diagnostics.map((d) => `- line ${d.range.start.line + 1} [${vscode.DiagnosticSeverity[d.severity]}] ${d.message}`).join('\n')}`);
     }
   }
+  const roots = workspaceFolderPaths();
+  const openRoots = roots.length ? roots : (folderOf(vscode.Uri.file(workspaceRoot())) ? [workspaceRoot()] : []);
   for (const mention of fmt.lineMentions(prompt).slice(0, 10)) {
-    const file = resolveInWorkspace(mention.path);
+    const resolved = resolveCandidatePath(mention.path, openRoots);
+    if (!resolved.ok) continue;
+    const file = resolved.path;
     if (!folderOf(vscode.Uri.file(file))) continue;
     try {
       const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/).slice(mention.start - 1, mention.end);
