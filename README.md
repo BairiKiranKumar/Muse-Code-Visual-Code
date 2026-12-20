@@ -30,7 +30,7 @@ The panel talks to the `muse` on your machine (`museCode.executablePath`, machin
 
 Pick a mode under the composer, or press `Shift+Tab` in the message box. The label is what the host confirmed.
 
-This is the 3.0 contract. Shell commands need Muse's OS sandbox. On this Windows 11 machine the sandbox was `setupRequired`; with it missing, shell tools fail with `sandbox enforcement unavailable` **before** any approval card. Ask therefore does **not** promise a card per command: Muse decides when to ask. `:unrestricted` (no sandbox at all) is not offered.
+Shell commands need Muse's OS sandbox. On this Windows 11 machine the sandbox was `setupRequired`; with it missing, shell tools fail with `sandbox enforcement unavailable` **before** any approval card. Ask therefore does **not** promise a card per command: Muse decides when to ask. `:unrestricted` (no sandbox at all) is not offered.
 
 | | Ask before edits | Edit automatically | Plan | Auto |
 | --- | --- | --- | --- | --- |
@@ -83,7 +83,7 @@ Logs go to the **Muse Code** output channel on your machine.
 - **macOS and Linux are untested** until REL-1. CI exists; a full pass on those systems has not been run for this release.
 - **Sandbox.** While Muse OS sandbox setup is missing, shell commands fail. Do not assume Auto or Ask will run `npm` or PowerShell until that environment is set up.
 - **Ask does not promise a card per command.** Muse decides when to ask about shell tools. File edits in Ask wait on a diff when edit review is on.
-- **Auto "never shows a card"** is the 3.0 contract above. If a build still shows cards in Auto, treat that as a defect (B2), not as the mode working.
+- **Auto never shows a card.** If you ever see one in Auto, please report it.
 - **Restricted Mode** (untrusted folder): Muse is read-only; project skills and hooks are not loaded; Auto is not available.
 - Rewind does not restore files changed only by shell commands. Files over 5 MB are not checkpointed.
 - Connecting still happens when you open the chat, not silently at editor startup, until the startup work lands.

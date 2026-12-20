@@ -2,7 +2,7 @@
   "name": "muse-code",
   "displayName": "Muse Code Panel (Unofficial)",
   "description": "Unofficial VS Code panel for the Muse Code CLI you already run. Review edits, pick a permission mode, rewind files, and see usage. Not made or endorsed by Meta.",
-  "version": "3.0.0",
+  "version": "1.0.0",
   "publisher": "KiranKumarBairi",
   "author": {
     "name": "Kiran Kumar Bairi",

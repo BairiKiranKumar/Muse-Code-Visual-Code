@@ -53,7 +53,7 @@ Never read or write the real Muse config or data directories in tests.
 
 ## Pull requests
 
-Use the pull request template. Include the task ID in the title (`E3: …`, `A1: …`). Keep the changelog line at the top of the `3.0.0` summary if you are Lane E; other lanes add a bullet under the existing headings so merges do not collide.
+Use the pull request template. Include the task ID in the title (`E3: …`, `A1: …`). Keep the changelog line at the top of the `1.0.0` summary if you are Lane E; other lanes add a bullet under the existing headings so merges do not collide.
 
 ## Licence
 

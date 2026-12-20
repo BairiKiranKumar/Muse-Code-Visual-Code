@@ -11,15 +11,15 @@ const {
 
 test('feedback prefill lists versions only and never paths or account names', () => {
   const prefill = buildFeedbackPrefill({
-    extensionVersion: '3.0.0',
+    extensionVersion: '1.0.0',
     cliVersion: '1.5.1 from C:\\Users\\acct\\AppData\\Local\\Programs\\muse\\muse.exe (account: meta-user-123)',
     vscodeVersion: '1.96.2',
     platform: 'win32',
     arch: 'x64',
   });
 
-  assert.match(prefill.subject, /Muse Code Panel 3\.0\.0/);
-  assert.match(prefill.body, /Extension version: 3\.0\.0/);
+  assert.match(prefill.subject, /Muse Code Panel 1\.0\.0/);
+  assert.match(prefill.body, /Extension version: 1\.0\.0/);
   assert.match(prefill.body, /CLI version: 1\.5\.1 from/);
   assert.match(prefill.body, /VS Code version: 1\.96\.2/);
   assert.match(prefill.body, /OS: win32 x64/);
