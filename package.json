@@ -435,7 +435,7 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p jsconfig.json",
     "check": "npm run lint && npm run typecheck && npm test && npm run build && npm run test:integration",
     "test": "node --test \"test/*.test.js\"",
-    "test:integration": "node --test --test-concurrency=2 --test-timeout=120000 test/integration/fake-host.test.js test/integration/panel/panel.test.js test/integration/panel/perf.test.js test/integration/panel/theme.test.js test/integration/panel/a11y.test.js test/integration/panel/layout.test.js test/integration/panel/about.test.js test/integration/panel/states.test.js test/integration/panel/composer.test.js test/integration/panel/transcript.test.js",
+    "test:integration": "node --test --test-concurrency=1 --test-timeout=120000 test/integration/fake-host.test.js test/integration/panel/panel.test.js test/integration/panel/perf.test.js test/integration/panel/theme.test.js test/integration/panel/a11y.test.js test/integration/panel/layout.test.js test/integration/panel/about.test.js test/integration/panel/states.test.js test/integration/panel/composer.test.js test/integration/panel/transcript.test.js",
     "test:editor": "node test/editor/run-activation.test.js",
     "vscode:prepublish": "npm run build",
     "release:check": "node scripts/release-check.js",
