@@ -16,6 +16,7 @@ Lanes still add lines below this summary. Foundation work (F0–F7) is listed un
 - E4: Generate media/THIRD-PARTY-NOTICES.txt at build time with full licence texts.
 - E5: Original panel/prompt mark (not Meta's logo) as 256 px PNG and a currentColor activity-bar icon.
 - E6: Four-step Getting Started walkthrough (install CLI, sign in, choose a mode, send a message).
+- REL-6: Add `npm run release:check` for identity, leftover IDs, repository visibility, changelog, notices, package contents, and size.
 
 ### Security
 

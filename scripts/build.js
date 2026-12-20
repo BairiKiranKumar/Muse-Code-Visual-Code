@@ -52,4 +52,15 @@ const extensionBuild = esbuild.buildSync({
   metafile: true,
 });
 
+esbuild.buildSync({
+  absWorkingDir: root,
+  entryPoints: ['uninstall.js'],
+  outfile: 'dist/uninstall.js',
+  bundle: true,
+  platform: 'node',
+  format: 'cjs',
+  target: 'node18',
+  logLevel: 'warning',
+});
+
 require('./notices').writeNotices(root, [webviewBuild.metafile, extensionBuild.metafile]);

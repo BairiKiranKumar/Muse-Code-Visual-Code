@@ -18,7 +18,7 @@ const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'muse-code-'));
 test('settings merge keeps other hooks, replaces ours, and removes cleanly', () => {
   const theirs = { matcher: 'bash', hooks: [{ type: 'command', command: 'their.sh' }] };
   const before = { schema_version: 1, tui: { x: 1 }, hooks: { PreToolUse: [theirs], Stop: [{ hooks: [] }] } };
-  const dir = 'C:\\store\\muse-local.muse-code\\review';
+  const dir = 'C:\\store\\example.muse-code\\review';
   const ours = hooks.ownedBy(dir);
   const once = hooks.withHook(before, `${dir}\\hook.cmd`, ours);
   const twice = hooks.withHook(once, `${dir}\\hook.cmd`, ours);

@@ -29,6 +29,7 @@
     "test/*.test.js",
     "scripts/build.js",
     "scripts/notices.js",
+    "scripts/release-check.js",
     "hook/**/*.js",
     "src/chat/controller.d.ts"
   ],

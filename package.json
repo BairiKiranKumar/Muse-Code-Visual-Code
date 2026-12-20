@@ -438,8 +438,9 @@
     "test:integration": "node --test test/integration/fake-host.test.js test/integration/panel/panel.test.js",
     "test:editor": "node test/editor/run-activation.test.js",
     "vscode:prepublish": "npm run build",
+    "release:check": "node scripts/release-check.js",
     "package": "npx -y @vscode/vsce package --no-dependencies",
-    "vscode:uninstall": "node ./uninstall.js"
+    "vscode:uninstall": "node ./dist/uninstall.js"
   },
   "capabilities": {
     "untrustedWorkspaces": {
