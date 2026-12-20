@@ -19,6 +19,7 @@ Lanes still add lines below this summary. Foundation work (F0–F7) is listed un
 - REL-6: Add `npm run release:check` for identity, leftover IDs, repository visibility, changelog, notices, package contents, and size.
 - REL-7: Add a manual Publish workflow for Marketplace Trusted Publishing (`vsce publish --oidc`), Open VSX, and a GitHub release draft.
 - Document the owner publish checklist in `docs/PUBLISHING.md`.
+- REL-5: Record the pre-public repository check in `docs/REL-5-REPO-CHECK.md`.
 
 ### Security
 

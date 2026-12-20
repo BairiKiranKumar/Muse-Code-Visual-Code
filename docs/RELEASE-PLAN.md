@@ -516,7 +516,7 @@ Agents update this table in the same pull request as the work.
 | Lane D | Not started | | |
 | Lane E | Not started | | |
 | Phase 2 | Not started | | |
-| Phase 3 | Not started | | |
+| Phase 3 | In progress | `feat/release-tools` | REL-5 agent half, REL-6, REL-7, PUBLISHING.md. REL-8 is owner. | |
 
 ### Verification results (V1 to V5)
 
