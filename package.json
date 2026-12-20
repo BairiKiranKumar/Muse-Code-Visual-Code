@@ -138,6 +138,11 @@
       },
       {
         "category": "Muse Code",
+        "command": "museCode.deleteCheckpoints",
+        "title": "Delete Checkpoints"
+      },
+      {
+        "category": "Muse Code",
         "command": "museCode.resetTrust",
         "title": "Reset Folder Trust",
         "icon": "$(shield)"

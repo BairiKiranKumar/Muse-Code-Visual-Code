@@ -6,6 +6,7 @@ const cli = require('./src/host/cli');
 const { HostManager, config, workspaceRoot, executable } = require('./src/host');
 const { ChatController, documentProvider, editorSelectionRef, REVIEW_SCHEME } = require('./src/chat/controller');
 const { updateStatusBar: refreshStatusBar } = require('./src/status/status-bar');
+const { deleteCheckpoints } = require('./src/security/checkpoints-cmd');
 
 let host;
 let output;
@@ -164,6 +165,7 @@ function activate(context) {
     command('rejectEdit', () => decideActiveDiff('no')),
     command('enableReview', () => host.enableReview()),
     command('disableReview', () => host.disableReview()),
+    command('deleteCheckpoints', () => deleteCheckpoints(host)),
     command('resetTrust', () => host.resetTrust()),
     command('checkSetup', checkSetup),
     command('login', () => openTerminal('login')),
