@@ -23,7 +23,7 @@
     "src/review/editsim.js",
     "src/review/review-server.js",
     "src/status/**/*.js",
-    "test/**/*.js",
+    "test/*.test.js",
     "scripts/build.js",
     "hook/**/*.js",
     "src/chat/controller.d.ts"

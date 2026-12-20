@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Muse panel harness</title>
+  <link rel="stylesheet" href="../../../media/dist/webview.css" />
+</head>
+<body>
+  <div id="root"></div>
+  <script>
+    window.acquireVsCodeApi = () => ({
+      postMessage: (message) => { window.__panelSent = window.__panelSent || []; window.__panelSent.push(message); },
+      getState: () => ({}),
+      setState: () => {},
+    });
+    window.addEventListener('message', (e) => { window.__panelReceived = window.__panelReceived || []; window.__panelReceived.push(e.data); });
+  </script>
+  <script src="../../../media/dist/webview.js"></script>
+</body>
+</html>

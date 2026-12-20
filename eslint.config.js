@@ -4,7 +4,7 @@ const globals = require('globals');
 
 module.exports = [
   {
-    ignores: ['node_modules/**', 'media/dist/**', 'vendor/**', 'dist/**'],
+    ignores: ['node_modules/**', 'media/dist/**', 'vendor/**', 'dist/**', '.vscode-test/**'],
   },
   js.configs.recommended,
   {
@@ -52,5 +52,9 @@ module.exports = [
   {
     files: ['hook/review-hook.js'],
     rules: { 'no-useless-assignment': 'off' },
+  },
+  {
+    files: ['test/integration/panel/panel.test.js'],
+    languageOptions: { globals: { ...globals.browser } },
   },
 ];
