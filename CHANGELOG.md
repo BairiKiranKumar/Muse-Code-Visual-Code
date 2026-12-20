@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A3: Remove legacy `muse-local.muse-code` review hooks; uninstall and settings link use `identity.json` extension ID.
 - A4: Per-record checkpoint files with 30-day and 200 MB limits, owner permissions, migration, and Delete Checkpoints command (B19).
 - A5: Redact secrets, home paths, and account identifiers from the output channel; constant-time token checks on local servers.
+- A6: Add `SECURITY.md` with reporting contact, supported versions, and a code-backed threat model.
 - F0: Restrict `museCode.executablePath` to machine scope, refuse relative paths, and ignore workspace-level overrides (B1).
 - F1: Move extension sources from `source/` to repository root; stop tracking VSIX artifacts.
 - F2: Split chat controller and host manager into `src/chat/` and `src/host/` modules under 400 lines each.
