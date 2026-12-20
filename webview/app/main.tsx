@@ -242,6 +242,7 @@ function followEditorTheme() {
 }
 
 followEditorTheme();
+document.getElementById('panel-skeleton')?.setAttribute('hidden', '');
 createRoot(document.getElementById('root')!).render(
   <PanelErrorBoundary label="the panel">
     <App />

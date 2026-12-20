@@ -337,7 +337,7 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p jsconfig.json",
     "check": "npm run lint && npm run typecheck && npm test && npm run build && npm run test:integration",
     "test": "node --test \"test/*.test.js\"",
-    "test:integration": "node --test test/integration/fake-host.test.js test/integration/panel/panel.test.js",
+    "test:integration": "node --test test/integration/fake-host.test.js test/integration/panel/panel.test.js test/integration/panel/perf.test.js",
     "test:editor": "node test/editor/run-activation.test.js",
     "vscode:prepublish": "npm run build",
     "package": "npx -y @vscode/vsce package --no-dependencies",

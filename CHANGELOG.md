@@ -20,3 +20,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Panel
 
 - D-1: React error boundaries around the panel, each transcript entry and each approval card, with Reload panel and Copy details (B9).
+- D-2: Selector-based store, transcript index, batched history load, per-block Markdown updates, content-visibility, HTML skeleton, and harness performance targets (B18, 6.8).
