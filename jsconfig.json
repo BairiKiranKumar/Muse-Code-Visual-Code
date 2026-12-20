@@ -25,6 +25,7 @@
     "src/status/**/*.js",
     "test/*.test.js",
     "scripts/build.js",
+    "scripts/notices.js",
     "hook/**/*.js",
     "src/chat/controller.d.ts"
   ],

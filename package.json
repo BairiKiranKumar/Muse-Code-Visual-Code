@@ -1,11 +1,30 @@
 {
   "name": "muse-code",
-  "displayName": "Muse Code",
-  "description": "Unofficial VS Code front end for Meta's Muse Code CLI: review edits as diffs before they are written, permission modes with a read-only Plan mode, rewind, chat history, @-mentions, subagents, and usage meters.",
-  "version": "2.0.0",
-  "publisher": "muse-local",
+  "displayName": "Muse Code Panel (Unofficial)",
+  "description": "Unofficial VS Code panel for the Muse Code CLI you already run. Review edits, pick a permission mode, rewind files, and see usage. Not made or endorsed by Meta.",
+  "version": "3.0.0",
+  "publisher": "KiranKumarBairi",
+  "author": {
+    "name": "Kiran Kumar Bairi",
+    "url": "https://github.com/BairiKiranKumar"
+  },
   "license": "MIT",
+  "homepage": "https://github.com/BairiKiranKumar/Muse-Code-Visual-Code",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/BairiKiranKumar/Muse-Code-Visual-Code.git"
+  },
+  "bugs": {
+    "url": "https://github.com/BairiKiranKumar/Muse-Code-Visual-Code/issues",
+    "email": "kirankumarbairi1999@gmail.com"
+  },
+  "qna": "https://github.com/BairiKiranKumar/Muse-Code-Visual-Code/issues",
+  "pricing": "Free",
   "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#1C1917",
+    "theme": "dark"
+  },
   "engines": {
     "vscode": "^1.90.0"
   },
@@ -16,9 +35,12 @@
   "keywords": [
     "muse",
     "muse code",
-    "meta",
+    "unofficial",
+    "vscode",
+    "chat",
     "ai",
-    "coding agent"
+    "coding agent",
+    "panel"
   ],
   "activationEvents": [
     "onView:museCode.chat"
@@ -165,6 +187,12 @@
         "command": "museCode.installCli",
         "title": "Install Muse Code CLI",
         "icon": "$(download)"
+      },
+      {
+        "category": "Muse Code",
+        "command": "museCode.sendFeedback",
+        "title": "Send Feedback",
+        "icon": "$(feedback)"
       }
     ],
     "keybindings": [
@@ -328,10 +356,64 @@
           "description": "Contributor mode for chats started in this editor."
         }
       }
-    }
+    },
+    "walkthroughs": [
+      {
+        "id": "museCode.getStarted",
+        "title": "Get started with Muse Code Panel",
+        "description": "Install your own Muse CLI, sign in, pick a permission mode, and send a message. This panel is unofficial and is not made or endorsed by Meta.",
+        "steps": [
+          {
+            "id": "installCli",
+            "title": "Install the Muse CLI",
+            "description": "This panel talks to the `muse` CLI on your machine. It does not ship a model.\n\n[Install Muse Code CLI](command:museCode.installCli)",
+            "media": {
+              "markdown": "media/walkthrough/install.md"
+            },
+            "completionEvents": [
+              "onCommand:museCode.installCli"
+            ]
+          },
+          {
+            "id": "signIn",
+            "title": "Sign in",
+            "description": "The CLI must be signed in to your Muse account before the panel can chat.\n\n[Sign in (muse login)](command:museCode.login)",
+            "media": {
+              "markdown": "media/walkthrough/signin.md"
+            },
+            "completionEvents": [
+              "onCommand:museCode.login"
+            ]
+          },
+          {
+            "id": "chooseMode",
+            "title": "Choose a mode",
+            "description": "Pick the default permission mode for new chats. Ask waits on file edits. Auto approves everything once you confirm it.\n\n[Open Default Mode setting](command:workbench.action.openSettings?%5B%22museCode.defaultMode%22%5D)",
+            "media": {
+              "markdown": "media/walkthrough/mode.md"
+            },
+            "completionEvents": [
+              "onSettingChanged:museCode.defaultMode"
+            ]
+          },
+          {
+            "id": "sendMessage",
+            "title": "Send a message",
+            "description": "Open the panel, type what Muse should work on, and press Enter.\n\n[Open Chat](command:museCode.openChat)",
+            "media": {
+              "markdown": "media/walkthrough/send.md"
+            },
+            "completionEvents": [
+              "onCommand:museCode.openChat"
+            ]
+          }
+        ]
+      }
+    ]
   },
   "scripts": {
     "build": "node scripts/build.js",
+    "notices": "node scripts/build.js",
     "lint": "eslint .",
     "typecheck:ext": "tsc -p jsconfig.json",
     "typecheck": "tsc -p tsconfig.json && tsc -p jsconfig.json",

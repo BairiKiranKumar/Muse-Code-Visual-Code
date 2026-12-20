@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [1.0.0] - Unreleased
 
+Muse Code Panel (Unofficial) 3.0.0 is a VS Code front end for the Muse Code CLI you already run. It is independent and not made or endorsed by Meta. This release is meant to be the first Marketplace listing: permission modes that match their labels, usage when Meta sends it, file rewind, recovery from failures, and an original mark.
+
+Lanes still add lines below this summary. Foundation work (F0–F7) is listed under Security.
+
+- E1: Marketplace metadata (publisher, author, repository, bugs) and **Muse Code: Send Feedback**.
+- E2: Marketplace README with recorded panel screenshots, modes contract, privacy and limits.
+- E3: Changelog summary, contributing guide, code of conduct, support, and GitHub issue/PR templates.
+- E4: Generate media/THIRD-PARTY-NOTICES.txt at build time with full licence texts.
+- E5: Original panel/prompt mark (not Meta's logo) as 256 px PNG and a currentColor activity-bar icon.
+- E6: Four-step Getting Started walkthrough (install CLI, sign in, choose a mode, send a message).
+
 ### Security
 
 - F0: Restrict `museCode.executablePath` to machine scope, refuse relative paths, and ignore workspace-level overrides (B1).
