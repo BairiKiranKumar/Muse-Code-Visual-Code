@@ -76,18 +76,23 @@ test('parseCliUsage parses muse usage --json allowance', () => {
   assert.equal(fmt.parseCliUsage('{"allowance":null}'), null);
 });
 
-test('approvalAllowChoice picks the approving choice, never a refusal', () => {
+test('B4: approvalAllowChoice picks once scope, never localPersistent first', () => {
+  const persistentFirst = [
+    { choiceId: 'save', decision: 'allow', scope: 'localPersistent' },
+    { choiceId: 'once', decision: 'allow', scope: 'once' },
+  ];
+  assert.deepEqual(fmt.approvalAllowChoice(persistentFirst), { choiceId: 'once' });
   const choices = [
-    { choiceId: 'deny', decision: 'deny' },
-    { choiceId: 'allow', decision: 'allow' },
-    { choiceId: 'abort', decision: 'abort' },
+    { choiceId: 'deny', decision: 'deny', scope: 'once' },
+    { choiceId: 'allow', decision: 'allow', scope: 'once' },
+    { choiceId: 'abort', decision: 'abort', scope: 'once' },
   ];
   assert.deepEqual(fmt.approvalAllowChoice(choices), { choiceId: 'allow' });
-  assert.deepEqual(fmt.approvalAllowChoice([{ choiceId: 'yes', decision: 'approve' }]), { choiceId: 'yes' });
-  assert.equal(fmt.approvalAllowChoice([{ choiceId: 'deny', decision: 'reject' }]), null);
+  assert.deepEqual(fmt.approvalAllowChoice([{ choiceId: 'yes', decision: 'approve', scope: 'once' }]), { choiceId: 'yes' });
+  assert.equal(fmt.approvalAllowChoice([{ choiceId: 'deny', decision: 'reject', scope: 'once' }]), null);
   assert.equal(fmt.approvalAllowChoice([]), null);
   assert.equal(fmt.approvalAllowChoice(null), null);
-  assert.equal(fmt.approvalAllowChoice([{ decision: 'allow' }]), null); // no id: cannot answer with it
+  assert.equal(fmt.approvalAllowChoice([{ decision: 'allow' }]), null);
 });
 
 test('todoSummary only summarises a fully completed list', () => {

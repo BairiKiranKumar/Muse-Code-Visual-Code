@@ -156,8 +156,12 @@ function contextRow(contextUsage) {
 /** The answer that approves a host approval request, or null when no choice does. */
 function approvalAllowChoice(choices) {
   if (!Array.isArray(choices)) return null;
-  const allow = choices.find((c) => c && c.choiceId && !/den|abort|reject/i.test(String(c.decision || '')));
-  return allow ? { choiceId: allow.choiceId } : null;
+  const allow = choices.find((c) => c && c.choiceId && c.scope === 'once'
+    && !/den|abort|reject/i.test(String(c.decision || '')));
+  if (allow) return { choiceId: allow.choiceId };
+  const fallback = choices.find((c) => c && c.choiceId && !c.scope
+    && !/den|abort|reject/i.test(String(c.decision || '')));
+  return fallback ? { choiceId: fallback.choiceId } : null;
 }
 
 /** One-line summary for the end of a reply once every task is done, else ''. */
