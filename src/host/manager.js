@@ -1,7 +1,6 @@
 'use strict';
+/// <reference path="./manager.d.ts" />
 const path = require('path');
-const vscode = require('vscode');
-const hooks = require('../security/hooks');
 const { ReviewServer } = require('../review/review-server');
 const { CheckpointStore } = require('../security/checkpoints');
 const reviewSetup = require('./review-setup');
@@ -28,7 +27,7 @@ class HostManager {
     const storage = context.globalStorageUri.fsPath;
     this.hookDir = path.join(storage, 'review');
     this.checkpoints = new CheckpointStore(path.join(storage, 'checkpoints'));
-    this.reviewServer = new ReviewServer(this.hookDir, (payload, signal) => this.routeReview(payload, signal));
+    this.reviewServer = new ReviewServer(this.hookDir, (payload, signal) => reviewSetup.routeReview.call(this, payload, signal));
     this.reviewState = 'off';
     this.reviewError = '';
     this.reviewSetup = null;

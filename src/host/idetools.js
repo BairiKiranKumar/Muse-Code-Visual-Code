@@ -63,7 +63,8 @@ function startIdeTools(handlers) {
   return new Promise((resolve, reject) => {
     server.on('error', reject);
     server.listen(0, '127.0.0.1', () => {
-      port = server.address().port;
+      const addr = server.address();
+      port = typeof addr === 'object' && addr ? addr.port : 0;
       resolve({
         url: `http://127.0.0.1:${port}/mcp`,
         token,

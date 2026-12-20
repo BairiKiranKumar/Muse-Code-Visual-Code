@@ -1,0 +1,32 @@
+{
+  "compilerOptions": {
+    "module": "commonjs",
+    "target": "ES2022",
+    "checkJs": true,
+    "strict": false,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "maxNodeModuleJsDepth": 0,
+    "types": ["node", "vscode"]
+  },
+  "include": [
+    "extension.js",
+    "uninstall.js",
+    "src/host/config.js",
+    "src/host/cli.js",
+    "src/host/idetools.js",
+    "src/host/index.js",
+    "src/host/manager.js",
+    "src/panel/webview.js",
+    "src/shared/**/*.js",
+    "src/security/**/*.js",
+    "src/review/editsim.js",
+    "src/review/review-server.js",
+    "src/status/**/*.js",
+    "test/**/*.js",
+    "scripts/build.js",
+    "hook/**/*.js",
+    "src/chat/controller.d.ts"
+  ],
+  "exclude": ["node_modules", "media/dist", "vendor", "dist", "scripts/gen-*.js", "scripts/split-f2.js", "src/chat/**/*.js"]
+}

@@ -1,6 +1,6 @@
 'use strict';
 const fmt = require('../shared/format');
-const { executable, workspaceRoot } = require('./config');
+const { executable, workspaceRoot, cleanTier } = require('./config');
 const cli = require('./cli');
 
 function setUsage(usage) {

@@ -37,7 +37,8 @@ class ReviewServer {
       this.server.headersTimeout = 60000;
       this.server.on('error', reject);
       this.server.listen(0, '127.0.0.1', () => {
-        this.port = this.server.address().port;
+        const addr = this.server.address();
+        this.port = typeof addr === 'object' && addr ? addr.port : 0;
         this.save();
         resolve(this);
       });

@@ -50,7 +50,7 @@ function ideHandlers() {
     },
     getOpenEditors: () => vscode.window.tabGroups.all
       .flatMap((g) => g.tabs)
-      .map((t) => t.input && t.input.uri)
+      .map((t) => t.input && /** @type {{ uri?: import('vscode').Uri }} */ (t.input).uri)
       .filter((u) => u && folderOf(u))
       .map(rel)
       .join('\n') || 'No workspace files are open.',

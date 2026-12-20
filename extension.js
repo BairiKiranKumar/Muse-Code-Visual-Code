@@ -1,7 +1,7 @@
 'use strict';
+/// <reference path="./src/chat/controller.d.ts" />
 /** Muse Code (unofficial): a VS Code front end for Meta's Muse Code CLI. */
 const vscode = require('vscode');
-const fmt = require('./src/shared/format');
 const cli = require('./src/host/cli');
 const { HostManager, config, workspaceRoot, executable } = require('./src/host');
 const { ChatController, documentProvider, editorSelectionRef, REVIEW_SCHEME } = require('./src/chat/controller');
@@ -101,7 +101,7 @@ function diagnosticsPrompt() {
 /** Accept or reject from the diff editor's title buttons. */
 function decideActiveDiff(decision) {
   const tab = vscode.window.tabGroups.activeTabGroup.activeTab;
-  const uri = tab && tab.input && tab.input.modified;
+  const uri = tab && tab.input && /** @type {{ modified?: import('vscode').Uri }} */ (tab.input).modified;
   if (!uri || uri.scheme !== REVIEW_SCHEME) return;
   const reviewId = uri.path.split('/')[1];
   for (const controller of host.controllers) controller.decide(reviewId, decision);
