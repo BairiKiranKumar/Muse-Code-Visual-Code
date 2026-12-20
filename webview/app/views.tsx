@@ -14,7 +14,9 @@ import { insert, send, set, showView, useApp, type View } from './host';
 import { SubagentCard } from './transcript';
 import { CARD, IconButton, StatusIcon } from './ui';
 
-const TITLES: Record<Exclude<View, ''>, string> = { history: 'Chat history', usage: 'Usage', subagents: 'Subagents', tasks: 'Background tasks', skills: 'Skills' };
+const TITLES: Record<Exclude<View, ''>, string> = {
+  history: 'Chat history', usage: 'Usage', subagents: 'Subagents', tasks: 'Background tasks', skills: 'Skills', about: 'About',
+};
 const Empty = ({ children }: { children: React.ReactNode }) => <p className="p-4 text-center text-body-regular text-text-secondary">{children}</p>;
 
 function History() {
@@ -155,7 +157,34 @@ function Skills() {
   );
 }
 
-const BODIES = { history: History, usage: Usage, subagents: Subagents, tasks: Tasks, skills: Skills };
+function About() {
+  const { identity } = useApp();
+  if (!identity) return <Empty>Loading extension information…</Empty>;
+  const link = (label: string, url: string) => (
+    <Button key={url} size="small" variant="secondary" className="w-fit" onClick={() => send('openExternal', { url })}>{label}</Button>
+  );
+  return (
+    <>
+      <p className="text-body-regular text-text-secondary">{identity.openSourceStatement}</p>
+      <dl className="flex flex-col gap-2 text-body-regular">
+        <div className="flex justify-between gap-2"><dt>Extension</dt><dd className="text-text-secondary">v{identity.extensionVersion}</dd></div>
+        <div className="flex justify-between gap-2"><dt>Muse CLI</dt><dd className="text-text-secondary">{identity.cliVersion}</dd></div>
+        <div className="flex justify-between gap-2"><dt>Author</dt><dd className="text-text-secondary">{identity.author}</dd></div>
+        <div className="flex justify-between gap-2"><dt>Licence</dt><dd className="text-text-secondary">{identity.license}</dd></div>
+      </dl>
+      <div className="flex flex-wrap gap-2">
+        {link('GitHub', identity.github)}
+        {link('LinkedIn', identity.linkedin)}
+        {link('Report an issue', identity.issues)}
+      </div>
+      <Button size="small" className="w-fit" onClick={() => send('sendFeedback')}>Send feedback</Button>
+      <p className="text-caption-1-regular text-text-tertiary">Third-party notices ship with the extension package (media/THIRD-PARTY-NOTICES.txt).</p>
+      <p className="text-caption-1-regular text-text-tertiary">{identity.displayName}</p>
+    </>
+  );
+}
+
+const BODIES = { history: History, usage: Usage, subagents: Subagents, tasks: Tasks, skills: Skills, about: About };
 
 export function FullView({ view }: { view: Exclude<View, ''> }) {
   const ref = useRef<HTMLElement>(null);

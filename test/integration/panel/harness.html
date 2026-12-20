@@ -13,11 +13,31 @@
   </div>
   <div id="root"></div>
   <script>
-    window.acquireVsCodeApi = () => ({
-      postMessage: (message) => { window.__panelSent = window.__panelSent || []; window.__panelSent.push(message); },
-      getState: () => ({}),
-      setState: () => {},
-    });
+    window.acquireVsCodeApi = () => {
+      const identityPayload = {
+        type: 'identity',
+        extensionVersion: '3.0.0-test',
+        cliVersion: '1.5.1-test',
+        author: 'Kiran Kumar Bairi',
+        github: 'https://github.com/BairiKiranKumar',
+        linkedin: 'https://www.linkedin.com/in/kirankumarbairi/',
+        email: 'kirankumarbairi1999@gmail.com',
+        license: 'MIT',
+        repository: 'https://github.com/BairiKiranKumar/Muse-Code-Visual-Code',
+        issues: 'https://github.com/BairiKiranKumar/Muse-Code-Visual-Code/issues',
+        displayName: 'Muse Code Panel (Unofficial)',
+        openSourceStatement: 'Muse Code Panel is free and open source under the MIT License. Use it, change it and share it. It is an independent project by Kiran Kumar Bairi and is not made or endorsed by Meta. Found a problem or have an idea? Feedback is welcome by email or on GitHub.',
+      };
+      return {
+        postMessage: (message) => {
+          window.__panelSent = window.__panelSent || [];
+          window.__panelSent.push(message);
+          if (message.type === 'ready') window.postMessage(identityPayload, '*');
+        },
+        getState: () => ({}),
+        setState: () => {},
+      };
+    };
     window.addEventListener('message', (e) => { window.__panelReceived = window.__panelReceived || []; window.__panelReceived.push(e.data); });
   </script>
   <script src="../../../media/dist/webview.js"></script>
