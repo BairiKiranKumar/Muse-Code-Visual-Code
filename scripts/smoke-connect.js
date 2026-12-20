@@ -37,7 +37,7 @@ mod.prototype.require = function (id) {
     globalState: { store: {}, get(k) { return this.store[k]; }, update(k, v) { this.store[k] = v; return Promise.resolve(); } },
     workspaceState: { get: () => undefined, update: async () => {} },
     subscriptions: [],
-    extension: { packageJSON: { version: '3.0.0' } },
+    extension: { packageJSON: { version: '1.0.0' } },
   };
   fs.mkdirSync(context.globalStorageUri.fsPath, { recursive: true });
   const host = new HostManager(context, output);
