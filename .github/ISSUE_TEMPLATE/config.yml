@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Email the maintainer
+    url: mailto:kirankumarbairi1999@gmail.com
+    about: Public feedback address. Do not send chat logs, paths, tokens or account names.
+  - name: Muse CLI, sign-in, models and billing
+    url: https://muse.meta.com
+    about: Those are Meta's product. This repository is only the unofficial VS Code panel.

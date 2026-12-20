@@ -1,0 +1,42 @@
+name: Feature request
+description: An idea for the unofficial VS Code panel, not for Meta's CLI.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This repository is **only** the unofficial VS Code panel. Requests for new Muse models, billing, or CLI tools belong with Meta, not here.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is missing
+      description: What you cannot do in the panel today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like
+      description: Be specific. "A way to export the chat as Markdown" is better than "make it more like Claude."
+    validations:
+      required: true
+  - type: dropdown
+    id: needs-cli
+    attributes:
+      label: Does this need a new Muse CLI API?
+      options:
+        - No, the panel can do this with what the CLI already exposes
+        - Yes, or I am not sure
+        - This is really a CLI/Meta request (please do not file it here)
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you tried
+      description: Settings, modes, or another extension.
+  - type: markdown
+    attributes:
+      value: |
+        Voice dictation, tab completion, other model providers, telemetry, and a cloud or phone app are **not** in this project.
