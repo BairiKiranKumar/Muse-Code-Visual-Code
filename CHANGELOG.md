@@ -20,3 +20,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Connection and usage (Lane B)
 
 - B-1: Connect on `onStartupFinished` with `museCode.connectOnStartup`, remembered usage in the status bar, and queued sends while connecting (B6).
+- B-2: Folder trust is a panel card (`trustCard`); unknown folders start without `--trust-workspace` (B7).
+- B-3: Host connection state machine with timeouts, reconnect backoff, and mid-turn stop message (B8).
+- B-4: Usage pipeline per 5.3 with `usageViewModel`, `observedAtMs`, and CLI `reason` preserved (B10, B11).
+- B-5: Recheck CLI install/sign-in when the terminal closes or the window regains focus (B14).
+- B-6: Chat workspace root pinning, debounced visible-only status posts, and `extensionKind: workspace` (B17, B18).
