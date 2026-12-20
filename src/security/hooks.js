@@ -12,6 +12,9 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { writeAtomic } = require('../review/review-server');
+const identity = require('../shared/identity.json');
+
+const LEGACY_EXTENSION_IDS = ['muse-local.muse-code'];
 
 const MATCHER = 'write_file|edit_file';
 const TIMEOUT_SECONDS = 1800;
@@ -76,6 +79,16 @@ function readSettings(file) {
 
 const ownedBy = (dir) => (command) => String(command || '').toLowerCase().includes(dir.toLowerCase());
 
+function isExtensionHook(command, extensionId = identity.extensionId) {
+  const c = String(command || '').toLowerCase();
+  const id = String(extensionId || '').toLowerCase();
+  if (id && c.includes(id)) return true;
+  return LEGACY_EXTENSION_IDS.some((legacy) => c.includes(String(legacy).toLowerCase()));
+}
+
+function hookOwnedBy(dir, extensionId) {
+  return (command) => ownedBy(dir)(command) || isExtensionHook(command, extensionId);
+}
 
 /** Returns a copy of `settings` without the hook entries `isOurs` matches. */
 function withoutHook(settings, isOurs) {
@@ -140,15 +153,15 @@ function writeSettings(file, data, existed) {
   return true;
 }
 
-function installHook({ file, command, dir }) {
+function installHook({ file, command, dir, extensionId = identity.extensionId }) {
   const { data, existed } = readSettings(file);
-  writeSettings(file, withHook(data, command, ownedBy(dir)), existed);
+  writeSettings(file, withHook(data, command, hookOwnedBy(dir, extensionId)), existed);
 }
 
-function uninstallHook({ file, dir }) {
+function uninstallHook({ file, dir, extensionId = identity.extensionId }) {
   const { data, existed } = readSettings(file);
   if (!existed) return;
-  const next = withoutHook(data, ownedBy(dir));
+  const next = withoutHook(data, hookOwnedBy(dir, extensionId));
   if (JSON.stringify(next) !== JSON.stringify(data)) writeSettings(file, next, existed);
 }
 
@@ -181,6 +194,6 @@ function selfTest(command, platform = process.platform) {
 
 module.exports = {
   MATCHER, TIMEOUT_SECONDS, settingsPath, wrapperScript, hookCommand, readSettings,
-  withHook, withoutHook, hasHook, ownedBy, settingsText, writeSettings,
+  withHook, withoutHook, hasHook, ownedBy, isExtensionHook, hookOwnedBy, settingsText, writeSettings,
   writeHookFiles, installHook, uninstallHook, isInstalled, selfTest,
 };
