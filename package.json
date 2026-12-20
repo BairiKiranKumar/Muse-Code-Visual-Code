@@ -335,7 +335,7 @@
     "lint": "eslint .",
     "typecheck:ext": "tsc -p jsconfig.json",
     "typecheck": "tsc -p tsconfig.json && tsc -p jsconfig.json",
-    "check": "npm run lint && npm run typecheck && npm test && npm run test:integration && npm run build",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build && npm run test:integration",
     "test": "node --test \"test/*.test.js\"",
     "test:integration": "node --test test/integration/fake-host.test.js test/integration/panel/panel.test.js",
     "test:editor": "node test/editor/run-activation.test.js",

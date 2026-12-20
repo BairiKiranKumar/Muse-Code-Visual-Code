@@ -16,3 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - F5: Bundle extension host entry to `dist/extension.js`; ship hook and vendor separately.
 - F6: Fake Muse host, Playwright panel harness, and VS Code activation test (Playwright justifies real browser coverage of the built panel).
 - F7: GitHub Actions CI on Windows, macOS and Linux; Dependabot; CodeQL.
+
+### Panel
+
+- D-1: React error boundaries around the panel, each transcript entry and each approval card, with Reload panel and Copy details (B9).

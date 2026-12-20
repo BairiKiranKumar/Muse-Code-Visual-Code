@@ -165,6 +165,8 @@ export function SubagentCard({ sub }: { sub: Subagent }) {
 /** Returns null for items with nothing to show. */
 function ItemBody({ entry, sub }: { entry: Extract<Entry, { type: 'item' }>; sub?: Subagent }) {
   const { item, raw, output } = entry;
+  const force = typeof window !== 'undefined' && (window as Window & { __panelForceError?: string }).__panelForceError;
+  if (force && item.itemId === force) throw new Error('Forced error for testing');
   switch (item.kind) {
     // Muse's own background reminders; nothing in them is for the reader.
     case 'reminderChild': return null;

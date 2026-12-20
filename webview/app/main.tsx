@@ -19,6 +19,7 @@ import { Menu } from './menu';
 import { Prompts } from './prompts';
 import { TranscriptEntry } from './transcript';
 import { CARD, IconButton, QUIET, SHRINK, type Icon } from './ui';
+import { PanelErrorBoundary } from './error-boundary';
 import { FullView } from './views';
 
 const isTab = Boolean(document.body.dataset.tab);
@@ -118,8 +119,10 @@ function Messages() {
           {transcript.length ? null : <EmptyState connecting={connecting} />}
           <div role="log" aria-label="Conversation" aria-live="off" className="flex flex-col gap-3">
             {transcript.map((entry) => (
-              <TranscriptEntry key={entry.key} entry={entry}
-                sub={entry.type === 'item' && entry.item.kind === 'subagent' ? subagents[entry.item.subagentId || entry.item.itemId] : undefined} />
+              <PanelErrorBoundary key={entry.key} label="a message" compact>
+                <TranscriptEntry entry={entry}
+                  sub={entry.type === 'item' && entry.item.kind === 'subagent' ? subagents[entry.item.subagentId || entry.item.itemId] : undefined} />
+              </PanelErrorBoundary>
             ))}
           </div>
           {running ? (
@@ -239,4 +242,8 @@ function followEditorTheme() {
 }
 
 followEditorTheme();
-createRoot(document.getElementById('root')!).render(<App />);
+createRoot(document.getElementById('root')!).render(
+  <PanelErrorBoundary label="the panel">
+    <App />
+  </PanelErrorBoundary>,
+);

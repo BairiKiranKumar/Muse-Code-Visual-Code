@@ -10,6 +10,7 @@ import { Radio, RadioGroup } from '@/components/base/radio/radio';
 import { cx } from '@/utils/cx';
 import { plural, toolName } from './format';
 import { composer, dismissPrompt, focusComposer, markBusy, send, state, type Prompt } from './host';
+import { PanelErrorBoundary } from './error-boundary';
 import { CARD, ErrorLine, SHRINK, type Icon } from './ui';
 
 function Choice({ n, primary, disabled, title, onClick, children }:
@@ -174,10 +175,17 @@ function Plan({ prompt }: { prompt: Extract<Prompt, { type: 'plan' }> }) {
 export function Prompts({ prompts }: { prompts: Prompt[] }) {
   return (
     <div id="prompts" role="region" aria-label="Waiting for your answer" className="flex max-h-[55vh] flex-col gap-2 overflow-y-auto empty:hidden">
-      {prompts.map((prompt) => (prompt.type === 'review' ? <Review key={prompt.key} prompt={prompt} />
-        : prompt.type === 'approval' ? <Approval key={prompt.key} prompt={prompt} />
-          : prompt.type === 'question' ? <Question key={prompt.key} prompt={prompt} />
-            : <Plan key={prompt.key} prompt={prompt} />))}
+      {prompts.map((prompt) => {
+        const inner = prompt.type === 'review' ? <Review prompt={prompt} />
+          : prompt.type === 'approval' ? <Approval prompt={prompt} />
+            : prompt.type === 'question' ? <Question prompt={prompt} />
+              : <Plan prompt={prompt} />;
+        return (
+          <PanelErrorBoundary key={prompt.key} label="a decision card" compact>
+            {inner}
+          </PanelErrorBoundary>
+        );
+      })}
     </div>
   );
 }
