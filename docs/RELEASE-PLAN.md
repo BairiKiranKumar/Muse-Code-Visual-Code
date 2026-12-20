@@ -508,7 +508,7 @@ Agents update this table in the same pull request as the work.
 | ID | State | Pull request | Result |
 | --- | --- | --- | --- |
 | V1 to V5 | Not started | | |
-| F0 to F7 | In progress (`feat/phase0`, F0–F2 done) | | F0–F2 foundations |
+| F0 to F7 | Done on `feat/phase0` (awaiting coordinator merge) | | Phase 0 complete locally; CI YAML validated, not run |
 | Lane A | Not started | | |
 | Lane B | Not started | | |
 | Lane C | Not started | | |
