@@ -24,14 +24,14 @@ test('classifyError maps typed codes to connection states', () => {
   assert.equal(conn.classifyError({ code: 'CLI_TOO_OLD' }), 'cliTooOld');
 });
 
-test('B3: requestTimeout ends a hung host start (hang)', async () => {
+test('requestTimeout ends a hung host start (hang)', async () => {
   await assert.rejects(
     () => conn.requestTimeout(new Promise(() => {}), 80, 'Host start timed out'),
     (err) => err && err.code === 'HOST_TIMEOUT',
   );
 });
 
-test('B8: signed-out errors map to signedOut state', () => {
+test('signed-out errors map to signedOut state', () => {
   assert.equal(conn.classifyError({ code: 'SIGNED_OUT', message: 'Not signed in' }), 'signedOut');
 });
 
@@ -53,7 +53,7 @@ test('loggedOut and legacy signedIn false count as signed out', () => {
   assert.equal(conn.isAccountSignedIn({ account: { signedIn: true, label: 'test' } }), true);
 });
 
-test('B3: host death after retries lands in failed', async () => {
+test('host death after retries lands in failed', async () => {
   let midTurn = false;
   const host = {
     reconnectAttempt: 3,
@@ -69,7 +69,7 @@ test('B3: host death after retries lands in failed', async () => {
   assert.equal(midTurn, true);
 });
 
-test('B3: reconnect uses backoff before retrying', async () => {
+test('reconnect uses backoff before retrying', async () => {
   const host = {
     reconnectAttempt: 0,
     lastHealthyAt: Date.now(),

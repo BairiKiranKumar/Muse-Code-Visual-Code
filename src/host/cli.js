@@ -19,7 +19,7 @@ function windowsEngineIn(dir) {
   return '';
 }
 
-/** Only machine-wide or default `executablePath`; never workspace-level (B1). */
+/** Only machine-wide or default `executablePath`; never workspace-level. */
 function pickExecutablePath(inspected) {
   if (!inspected || typeof inspected !== 'object') return 'muse';
   const global = inspected.globalValue;
@@ -31,7 +31,7 @@ function pickExecutablePath(inspected) {
 /**
  * `configured` is the `museCode.executablePath` setting. A full path wins; a bare
  * name is looked up in the usual install folders, since editors often start with
- * a minimal PATH. Relative paths (e.g. `./bin/muse`) are refused (B1).
+ * a minimal PATH. Relative paths (e.g. `./bin/muse`) are refused.
  */
 function resolveExecutable(configured) {
   const name = (configured || 'muse').trim();

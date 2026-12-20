@@ -1,5 +1,5 @@
 'use strict';
-/** B15: paths opened from chat must stay inside workspace folders after realpath. */
+/** paths opened from chat must stay inside workspace folders after realpath. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -11,7 +11,7 @@ const {
 
 const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'muse-paths-'));
 
-test('B15: blocks UNC, device paths and POSIX /dev', () => {
+test('blocks UNC, device paths and POSIX /dev', () => {
   assert.equal(isBlockedPath('\\\\server\\share\\file.txt'), true);
   assert.equal(isBlockedPath('//server/share'), true);
   assert.equal(isBlockedPath('\\\\?\\C:\\secret'), true);
@@ -22,7 +22,7 @@ test('B15: blocks UNC, device paths and POSIX /dev', () => {
   }
 });
 
-test('B15: isPathInsideRoots rejects .. escape and allows in-root paths', () => {
+test('isPathInsideRoots rejects .. escape and allows in-root paths', () => {
   const dir = temp();
   const root = path.join(dir, 'ws');
   fs.mkdirSync(path.join(root, 'sub'), { recursive: true });
@@ -32,7 +32,7 @@ test('B15: isPathInsideRoots rejects .. escape and allows in-root paths', () => 
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-test('B15: resolveCandidatePath follows symlinks only when target stays in workspace', () => {
+test('resolveCandidatePath follows symlinks only when target stays in workspace', () => {
   const dir = temp();
   const ws = path.join(dir, 'ws');
   const outside = path.join(dir, 'outside');
@@ -77,7 +77,7 @@ test('B15: resolveCandidatePath follows symlinks only when target stays in works
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-test('B15: relative and absolute paths under workspace resolve', () => {
+test('relative and absolute paths under workspace resolve', () => {
   const dir = temp();
   const ws = path.join(dir, 'proj');
   fs.mkdirSync(path.join(ws, 'src'), { recursive: true });

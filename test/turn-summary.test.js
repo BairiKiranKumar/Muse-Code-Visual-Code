@@ -9,7 +9,7 @@ const { execSync } = require('child_process');
 const { CheckpointStore } = require('../src/security/checkpoints');
 const { recordsForTurn } = require('../src/chat/turn-summary');
 
-test('C6: turn summary counts match git diff --numstat in scratch repo', () => {
+test('turn summary counts match git diff --numstat in scratch repo', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'muse-turn-sum-'));
   execSync('git init', { cwd: dir, stdio: 'ignore' });
   execSync('git config user.email "t@t.com"', { cwd: dir, stdio: 'ignore' });

@@ -15,7 +15,7 @@ async function open(page) {
   await page.waitForFunction(() => window.__panelSent?.some((m) => m.type === 'ready'), { timeout: 15000 });
 }
 
-test('D-6: long chat, streaming, turn summary and transcript actions', async () => {
+test('long chat, streaming, turn summary and transcript actions', async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage();
   await open(page);
@@ -67,7 +67,7 @@ test('D-6: long chat, streaming, turn summary and transcript actions', async () 
   await browser.close();
 });
 
-test('D-6: failed tool row expanded', async () => {
+test('failed tool row expanded', async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage();
   await open(page);

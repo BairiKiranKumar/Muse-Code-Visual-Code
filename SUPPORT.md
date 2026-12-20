@@ -21,10 +21,10 @@ Send Feedback and issue forms are prefilled with **extension version, CLI versio
 
 ## Security
 
-See [SECURITY.md](SECURITY.md) once Lane A adds it. Until then, email the address above privately. Do not file a public issue for a vulnerability.
+See [SECURITY.md](SECURITY.md). Please email vulnerabilities privately instead of filing a public issue.
 
 ## What we cannot promise
 
-- macOS and Linux are untested until REL-1.
+- macOS and Linux run in CI but haven't had a full hands-on test yet.
 - Shell commands need Muse's OS sandbox. They fail while that sandbox is missing.
 - There is no SLA. This is a free MIT-licensed project.

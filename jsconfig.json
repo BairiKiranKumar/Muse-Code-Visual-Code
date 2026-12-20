@@ -34,7 +34,7 @@
     "src/chat/controller.d.ts"
   ],
   "exclude": [
-    "node_modules", "media/dist", "vendor", "dist", "scripts/gen-*.js", "scripts/split-f2.js",
+    "node_modules", "media/dist", "vendor", "dist",
     "src/chat/**/*.js", "src/host/connection.js",
     "test/connection-state.test.js", "test/trust-panel.test.js"
   ]

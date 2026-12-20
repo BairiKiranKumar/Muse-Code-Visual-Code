@@ -9,7 +9,7 @@ const identity = require('../src/shared/identity.json');
 
 const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'muse-hooks-'));
 
-test('A3: old muse-local hook is removed and exactly one extension hook remains', () => {
+test('old muse-local hook is removed and exactly one extension hook remains', () => {
   const configHome = temp();
   const file = hooks.settingsPath({ XDG_CONFIG_HOME: configHome });
   const legacyDir = `C:\\Users\\x\\${'muse-local.muse-code'.toLowerCase()}\\review`;

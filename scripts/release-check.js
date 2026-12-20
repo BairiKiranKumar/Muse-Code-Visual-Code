@@ -1,6 +1,6 @@
 'use strict';
 /**
- * REL-6: fail the release if identity, leftover IDs, changelog, notices,
+ * Fail the release if identity, leftover IDs, changelog, notices,
  * package contents, size, or GitHub visibility are wrong.
  */
 const fs = require('fs');
@@ -23,7 +23,6 @@ const MUSE_LOCAL_ALLOWLIST = new Set([
   'CHANGELOG.md',
   'scripts/release-check.js',
   'test/release-check.test.js',
-  'docs/RELEASE-PLAN.md',
 ]);
 const PACKAGE_ALLOWLIST = [
   'dist/extension.js',

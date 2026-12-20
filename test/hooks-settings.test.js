@@ -7,7 +7,7 @@ const path = require('path');
 const hooks = require('../src/security/hooks');
 const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'muse-hooks-'));
 
-test('B16: two review starts leave settings and first backup byte-identical', () => {
+test('two review starts leave settings and first backup byte-identical', () => {
   const configHome = temp();
   const env = { XDG_CONFIG_HOME: configHome };
   const file = hooks.settingsPath(env);
@@ -35,7 +35,7 @@ test('B16: two review starts leave settings and first backup byte-identical', ()
   fs.rmSync(configHome, { recursive: true, force: true });
 });
 
-test('B16: settings are not rewritten when uninstall changes nothing', () => {
+test('settings are not rewritten when uninstall changes nothing', () => {
   const configHome = temp();
   const file = hooks.settingsPath({ XDG_CONFIG_HOME: configHome });
   fs.mkdirSync(path.dirname(file), { recursive: true });

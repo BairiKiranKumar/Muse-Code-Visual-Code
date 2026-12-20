@@ -13,7 +13,7 @@ async function open(page) {
   await page.waitForFunction(() => window.__panelSent?.some((m) => m.type === 'ready'), { timeout: 15000 });
 }
 
-test('D-5: composer queue edit and remove', async () => {
+test('composer queue edit and remove', async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage();
   await open(page);
@@ -30,7 +30,7 @@ test('D-5: composer queue edit and remove', async () => {
   await browser.close();
 });
 
-test('D-5: IME composing blocks Enter send', async () => {
+test('IME composing blocks Enter send', async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage();
   await open(page);
@@ -48,7 +48,7 @@ test('D-5: IME composing blocks Enter send', async () => {
   await browser.close();
 });
 
-test('D-5: keyboard recall previous prompt', async () => {
+test('keyboard recall previous prompt', async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage();
   await open(page);

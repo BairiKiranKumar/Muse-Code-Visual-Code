@@ -6,7 +6,7 @@ const fmt = require('../src/shared/format');
 
 const now = 1_700_000_000_000;
 
-test('B11: usageViewModel uses observedAtMs for As of time', () => {
+test('usageViewModel uses observedAtMs for As of time', () => {
   const view = fmt.usageViewModel({
     tierName: 'Plan',
     observedAtMs: now,
@@ -16,7 +16,7 @@ test('B11: usageViewModel uses observedAtMs for As of time', () => {
   assert.match(view.asOf, /^\d{2}:\d{2}$/);
 });
 
-test('B10: subscriber with no figures keeps load reason distinct from failed', () => {
+test('subscriber with no figures keeps load reason distinct from failed', () => {
   const view = fmt.usageViewModel({ tierName: 'Pro' }, { loadReason: 'server_sent_no_usage' }, now);
   assert.equal(view.situation, 'subscriberNoFigures');
   assert.match(view.subscriberMessage, /first message/);
@@ -61,7 +61,7 @@ test('usage table: status bar sign-in and setup states', () => {
   assert.match(fmt.usageViewModel(null, { connectionState: 'signedOut' }, now).statusBarText, /sign in/);
 });
 
-test('B4: remembered usage shows before host is up', () => {
+test('remembered usage shows before host is up', () => {
   const view = fmt.usageViewModel({
     tierName: 'Cached',
     observedAtMs: now,

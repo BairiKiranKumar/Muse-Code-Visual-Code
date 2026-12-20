@@ -21,7 +21,7 @@ function percentile(samples, p) {
   return sorted[Math.min(sorted.length - 1, Math.floor((p / 100) * sorted.length))];
 }
 
-test('D-2: static skeleton visible before React mounts', async () => {
+test('static skeleton visible before React mounts', async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage();
   await page.goto(url, { waitUntil: 'commit' });
@@ -31,7 +31,7 @@ test('D-2: static skeleton visible before React mounts', async () => {
   await browser.close();
 });
 
-test('D-2: open 1,000-item chat under 700 ms', async () => {
+test('open 1,000-item chat under 700 ms', async () => {
   const { browser, page } = await openPanel();
   const items = Array.from({ length: 1000 }, (_, i) => ({
     itemId: `m-${i}`,
@@ -50,7 +50,7 @@ test('D-2: open 1,000-item chat under 700 ms', async () => {
   await browser.close();
 });
 
-test('D-2: panel ready timing and typing while streaming', async () => {
+test('panel ready timing and typing while streaming', async () => {
   const browser = await chromium.launch();
   const started = Date.now();
   const page = await browser.newPage();

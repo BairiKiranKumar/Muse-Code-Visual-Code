@@ -1,5 +1,5 @@
 'use strict';
-/** Resolve paths for opening files from chat; reject escapes and unsafe targets (B15). */
+/** Resolve paths for opening files from chat; reject escapes and unsafe targets. */
 const fs = require('fs');
 const path = require('path');
 

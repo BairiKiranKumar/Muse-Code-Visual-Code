@@ -35,12 +35,13 @@
   "keywords": [
     "muse",
     "muse code",
-    "unofficial",
-    "vscode",
-    "chat",
+    "muse cli",
     "ai",
+    "chat",
     "coding agent",
-    "panel"
+    "code review",
+    "agent",
+    "unofficial"
   ],
   "activationEvents": [
     "onStartupFinished",

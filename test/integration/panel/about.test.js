@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
 const harness = path.join(__dirname, 'harness.html');
 const url = `file://${harness.replace(/\\/g, '/')}`;
 
-test('D-9: About view shows identity text and posts openExternal', async () => {
+test('About view shows identity text and posts openExternal', async () => {
   const browser = await chromium.launch();
   const context = await browser.newContext();
   const page = await context.newPage();

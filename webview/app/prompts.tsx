@@ -38,7 +38,7 @@ function Choice({ n, primary, disabled, title, onClick, children }:
   );
 }
 
-/** Waiting cards never steal focus from the composer (B5); Ctrl+Enter moves here from main.tsx. */
+/** Waiting cards never steal focus from the composer; Ctrl+Enter moves here from main.tsx. */
 function PromptCard({ id, label, icon: CardIcon, title, extra, children }:
   { id: string; label: string; icon: Icon; title: ReactNode; extra?: ReactNode; children: ReactNode }) {
   const armed = useChoiceGuard();

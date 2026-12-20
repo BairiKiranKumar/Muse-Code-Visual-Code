@@ -18,7 +18,7 @@ body:
     id: proposal
     attributes:
       label: What you would like
-      description: Be specific. "A way to export the chat as Markdown" is better than "make it more like Claude."
+      description: Be specific. "A way to export the chat as Markdown" is better than "make it better."
     validations:
       required: true
   - type: dropdown

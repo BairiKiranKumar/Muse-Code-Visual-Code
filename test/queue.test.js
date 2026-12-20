@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const messages = require('../src/chat/messages');
 
-test('B13: failed send restores draft and keeps image attachments', () => {
+test('failed send restores draft and keeps image attachments', () => {
   const posted = [];
   const ctrl = {
     pendingImages: [{ mediaType: 'image/png', base64Data: 'abc' }],
@@ -34,7 +34,7 @@ test('queued message can be edited and removed before send', () => {
   assert.equal(ctrl.messageQueue.length, 0);
 });
 
-test('B12: resume failure posts transcript line instead of silent new chat', () => {
+test('resume failure posts transcript line instead of silent new chat', () => {
   const posted = [];
   const ctrl = {
     sessionId: 'dead-session',

@@ -22,8 +22,6 @@ module.exports = [
   {
     files: [
       'test/**/*.js',
-      'scripts/split-f2.js',
-      'scripts/gen-*.js',
       'src/chat/attachments.js',
       'src/chat/events.js',
       'src/chat/history.js',

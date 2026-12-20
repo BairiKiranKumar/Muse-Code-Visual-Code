@@ -1,4 +1,4 @@
-/* Connection blockers, mode overlays, and restricted slim bar (D-3). */
+/* Connection blockers, mode overlays, and restricted slim bar. */
 import { Button } from '@/components/base/buttons/button';
 import { Meter } from '@/components/base/meter/meter';
 import { Spinner } from '@/components/base/spinner/spinner';

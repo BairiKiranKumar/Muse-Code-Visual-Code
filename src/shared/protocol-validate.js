@@ -1,5 +1,5 @@
 'use strict';
-/** Runtime validators for panel ↔ extension messages (F3). */
+/** Runtime validators for panel ↔ extension messages. */
 
 const PANEL_TYPES = new Set([
   'ready', 'send', 'stop', 'newSession', 'openInTab', 'setMode', 'reviewDecision', 'showDiff', 'editDiff',

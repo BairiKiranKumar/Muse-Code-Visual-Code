@@ -1,4 +1,4 @@
-/* BoardUI semantic tokens → VS Code theme variables (6.5, D7). BoardUI values are fallbacks. */
+/* BoardUI semantic tokens → VS Code theme variables. BoardUI values are fallbacks. */
 
 :root {
   --color-background-full: var(--vscode-editor-background, var(--color-background-full));

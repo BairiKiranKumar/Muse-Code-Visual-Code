@@ -1,181 +1,50 @@
-# Publishing Muse Code Panel (Unofficial)
+# Releasing
 
-Owner checklist. Agents do not publish, push tags, change repository visibility, or create Marketplace / Open VSX accounts.
+Maintainer notes for shipping a new version. Extension ID: `KiranKumarBairi.muse-code`.
 
-Identity is `KiranKumarBairi.muse-code`, display name **Muse Code Panel (Unofficial)**, first public version **1.0.0**. Earlier private 1.x / 2.0.0 / 3.0.0 builds are not mentioned on public pages.
+## Before every release
 
-This file is the runbook after the code is done. Commands assume a clean `develop` (or a release branch cut from it), Node 22 or later, and GitHub CLI logged in.
-
-Sources used while writing this (2026-12-20):
-
-- [Publishing Extensions](https://code.visualstudio.com/api/working-with-extensions/publishing-extension) (Trusted Publishing, `vsce publish --oidc`, PAT retirement on 2027-01-27, pre-release rules)
-- [vscode-vsce Trusted publishing](https://github.com/microsoft/vscode-vsce#trusted-publishing) (`vsce publish --oidc`, `id-token: write`, vsce 4+, Node 22+)
-- [Visual Studio Marketplace Trusted Publishing](https://aka.ms/vsm/trustedpublishing)
-- [Open VSX CLI](https://github.com/eclipse/openvsx/blob/master/cli/README.md) (`ovsx publish <file> -p <token>`, `--pre-release`, `ovsx create-namespace`)
-- `npx @vscode/vsce publish --help` on this machine: `--oidc`, `--packagePath`, `--pre-release`
-
----
-
-## 1. REL-5 repository check
-
-Do this **before** the repository is public.
-
-1. Read [REL-5-REPO-CHECK.md](REL-5-REPO-CHECK.md).
-2. Fix every Critical and High finding in the working tree (or accept an owner decision there).
-3. Do **not** rewrite Git history unless you choose to. History rewrite is listed in that file as an owner decision.
-4. Re-run `npm run release:check` (it is expected to fail on a private repo until step 2, and on an `Unreleased` changelog heading until you date a version).
-
----
-
-## 2. Make the GitHub repository public
-
-Owner only, after REL-5 is acceptable.
-
-1. Open https://github.com/BairiKiranKumar/Muse-Code-Visual-Code/settings
-2. Danger Zone → **Change repository visibility** → **Public**
-3. Confirm: `gh repo view BairiKiranKumar/Muse-Code-Visual-Code --json visibility` prints `"visibility": "PUBLIC"`
-
-The Marketplace listing says the project is open source and links here, so this must happen before publish.
-
----
-
-## 3. Marketplace publisher and Trusted Publishing
-
-Publisher ID is permanent: **`KiranKumarBairi`**. Extension ID: `KiranKumarBairi.muse-code`.
-
-### Create the publisher
-
-1. Sign in at https://marketplace.visualstudio.com/manage with the Microsoft account that should own the publisher.
-2. Create publisher ID `KiranKumarBairi` (display name can be **Kiran Kumar Bairi**).
-3. Confirm the ID matches `src/shared/identity.json` `publisher` and `package.json` `publisher`.
-
-### Link Trusted Publishing to this repo
-
-From [Publishing Extensions](https://code.visualstudio.com/api/working-with-extensions/publishing-extension) (section *Publish with GitHub Actions and Trusted Publishing*):
-
-1. On the publisher management page, open publisher **KiranKumarBairi**.
-2. Select **Trusted Publishing**.
-3. Expand **Create** and enter:
-
-   | Field | Value |
-   | --- | --- |
-   | Policy name | `Release workflow` (or similar) |
-   | Repository owner | `BairiKiranKumar` |
-   | Repository | `Muse-Code-Visual-Code` (name only, no owner) |
-   | Workflow | `publish.yml` (filename under `.github/workflows`) |
-   | Environment | `marketplace` |
-
-4. Select **Create**.
-
-If the repository is still private when you create the policy, Microsoft requires a successful token exchange **within 48 hours** to activate it. Prefer completing step 2 first.
-
-### GitHub environment
-
-1. Repo **Settings → Environments → New environment** named exactly `marketplace`.
-2. Turn on **Required reviewers** and add yourself, so each publish waits for approval.
-3. The workflow already requests `permissions.id-token: write` and `environment: marketplace`.
-
-Trusted Publishing uses OIDC. The job must not store a Marketplace PAT. `@vscode/vsce` 4.0.0 or later and Node.js 22 or later are required; the workflow uses Node 24 and `npx @vscode/vsce@latest publish --oidc`.
-
----
-
-## 4. Open VSX account, namespace, and token
-
-Many VS Code-based editors install from Open VSX, not the Marketplace.
-
-1. Sign in at https://open-vsx.org/ (GitHub login is typical).
-2. Create namespace **`KiranKumarBairi`** (must match `package.json` `publisher`):
+1. Bump `version` in `package.json`.
+2. Add a dated `## [x.y.z] - YYYY-MM-DD` heading at the top of `CHANGELOG.md`.
+3. Run the checks and build the VSIX:
 
    ```bash
-   npx ovsx create-namespace KiranKumarBairi -p <token>
+   npm ci
+   npm run check
+   npm run release:check
+   npm run package
    ```
 
-   Or create it in the Open VSX UI, then [claim namespace ownership](https://github.com/eclipse/openvsx/wiki/Namespace-Access) if you need exclusive publish rights.
-3. Create a token at https://open-vsx.org/user-settings/tokens
-4. In the GitHub repo (or the `marketplace` environment), add secret **`OVSX_TOKEN`** with that token.
-5. The workflow publishes with `npx ovsx publish <vsix> -p ${{ secrets.OVSX_TOKEN }}` and `--pre-release` when that input is set.
+   `release:check` fails on a mismatched changelog heading, leftover private-build names, missing licence notices, unexpected files in the package, or a package over 800 KB.
 
----
+## Option A: upload by hand
 
-## 5. Pre-release (version 0.9.0)
+1. Go to <https://marketplace.visualstudio.com/manage/publishers/KiranKumarBairi>.
+2. **New extension → Visual Studio Code**, or **Update** on an existing listing, and upload `muse-code-x.y.z.vsix`.
+3. For Open VSX: `npx ovsx publish muse-code-x.y.z.vsix -p <token>` (create the token at <https://open-vsx.org/user-settings/tokens>; the namespace `KiranKumarBairi` must exist first: `npx ovsx create-namespace KiranKumarBairi -p <token>`).
 
-The Marketplace **does not accept semver prerelease suffixes** (`1.0.0-rc.1` is rejected). Pre-release and regular releases must also use **different** `major.minor.patch` numbers: you cannot upload `1.0.0` as a pre-release and later upload `1.0.0` as the release.
+## Option B: GitHub Actions (Trusted Publishing)
 
-This project ships the public preview as **0.9.0** with `--pre-release`, then **1.0.0** as the release.
+`.github/workflows/publish.yml` is a manual workflow that runs the checks, packages, publishes with `vsce publish --oidc`, publishes to Open VSX, and drafts a GitHub release with the VSIX attached.
 
-1. Cut a branch from `develop`, for example `release/0.9.0`.
-2. Set `package.json` `version` to `0.9.0`.
-3. Change the top changelog heading to `## [0.9.0] - YYYY-MM-DD` (today's date). An `Unreleased` suffix fails `npm run release:check` unless `--pre-release` is passed; a dated heading is what you want for a real ship.
-4. Merge or push the branch. Do not change repository visibility or tags from an agent session.
-5. GitHub → **Actions → Publish → Run workflow**:
-   - `preRelease`: **true**
-   - `dryRun`: **true** first, confirm the VSIX builds
-   - Run again with `dryRun`: **false** and approve the `marketplace` environment
-6. Confirm the Marketplace listing shows a **Pre-release** of 0.9.0 and Open VSX has the same version.
+One-time setup:
 
----
+1. On the Marketplace publisher page, open **Trusted Publishing → Create** with owner `BairiKiranKumar`, repository `Muse-Code-Visual-Code`, workflow `publish.yml`, environment `marketplace`.
+2. In the repo, **Settings → Environments → New environment** named `marketplace`, with yourself as a required reviewer.
+3. Add the `OVSX_TOKEN` secret to that environment.
 
-## 6. Release 1.0.0
+Then **Actions → Publish → Run workflow**, first with `dryRun: true`, then for real.
 
-After about a week of 0.9.0 with **no high-severity issue**:
+Marketplace personal access tokens retire on 2027-01-27, so Trusted Publishing is the long-term path.
 
-1. Branch from `develop`, for example `release/1.0.0`.
-2. Set `package.json` `version` to `1.0.0`.
-3. Changelog heading `## [1.0.0] - YYYY-MM-DD` (no `Unreleased`).
-4. Run **Publish** with `preRelease`: **false** and `dryRun`: **false**.
-5. Approve the `marketplace` environment.
+## Pre-releases
 
-VS Code updates pre-release users to the highest version, so 1.0.0 replaces 0.9.0 for them. That is intended.
+The Marketplace doesn't accept semver suffixes like `1.1.0-rc.1`. Use a separate `major.minor.patch` (for example `1.1.0` as pre-release, `1.2.0` as release) and pass `--pre-release` to `vsce package`, `vsce publish`, `ovsx publish` and `npm run release:check`.
 
----
-
-## 7. Tag `v1.0.0` and publish the GitHub release
-
-The workflow attaches the VSIX to a **draft** GitHub release named `v1.0.0` (creating the tag if needed). After Marketplace and Open VSX look correct:
-
-1. Open the draft at https://github.com/BairiKiranKumar/Muse-Code-Visual-Code/releases
-2. Check the notes (from `CHANGELOG.md`) and the attached VSIX
-3. **Publish release**
-
-If you prefer to tag by hand instead of using the draft the workflow created:
+## After publishing
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
-gh release create v1.0.0 muse-code-1.0.0.vsix --title v1.0.0 --notes-file CHANGELOG.md
+git tag vX.Y.Z
+git push origin vX.Y.Z
+gh release create vX.Y.Z muse-code-X.Y.Z.vsix --title vX.Y.Z --notes "See CHANGELOG.md"
 ```
-
-Do not use `3.0.0` or other private-build numbers.
-
----
-
-## Local fallback (PAT)
-
-Use this only if Trusted Publishing is unavailable. Global Azure DevOps Personal Access Tokens for the Marketplace **retire on 2027-01-27**. After that date, GitHub Actions + `--oidc` is the supported path.
-
-1. Create a Marketplace PAT from the publisher page (Azure DevOps → Personal access tokens; Marketplace **Acquire** and **Publish**).
-2. From a clone with `package.json` version already bumped:
-
-   ```bash
-   npx @vscode/vsce login KiranKumarBairi
-   npm run check
-   npm run release:check -- --pre-release   # omit --pre-release for 1.0.0
-   npx @vscode/vsce package --no-dependencies --pre-release   # omit --pre-release for 1.0.0
-   npx @vscode/vsce publish --packagePath muse-code-0.9.0.vsix --pre-release
-   npx ovsx publish muse-code-0.9.0.vsix -p %OVSX_TOKEN% --pre-release
-   ```
-
-3. Do not commit the PAT. `vsce login` stores it in the user vsce config, not in this repository.
-
----
-
-## Workflow map
-
-`.github/workflows/publish.yml` is manual (`workflow_dispatch`). It:
-
-1. Checks out, sets up Node 24, `npm ci`, `npm run check`
-2. Runs `npm run release:check` (`--pre-release` when `preRelease` is true)
-3. Packages with `npx @vscode/vsce@latest package`
-4. Unless `dryRun`: `vsce publish --oidc`, `ovsx publish`, draft GitHub release with the VSIX
-
-Actions are pinned to the same commit SHAs as `.github/workflows/ci.yml`.

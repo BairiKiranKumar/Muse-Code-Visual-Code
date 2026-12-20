@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const shell = require('../src/chat/shell-gate');
 
-test('C4: exact command allowlist does not prefix-match a longer command', async () => {
+test('exact command allowlist does not prefix-match a longer command', async () => {
   const vscode = { workspace: { isTrusted: true } };
   const context = {
     workspaceState: {
@@ -35,7 +35,7 @@ test('C4: exact command allowlist does not prefix-match a longer command', async
   assert.equal(ctrl.shellGates.size, 1);
 });
 
-test('C4: shell gate passes through outside ask mode', async () => {
+test('shell gate passes through outside ask mode', async () => {
   const ctrl = {
     mode: 'accept',
     effectiveMode() { return 'accept'; },

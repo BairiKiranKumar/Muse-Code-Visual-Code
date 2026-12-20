@@ -18,13 +18,13 @@ mod.prototype.require = function (id) {
 const trust = require('../src/host/trust');
 mod.prototype.require = origRequire;
 
-test('B7: trust module does not call showWarningMessage modal', () => {
+test('trust module does not call showWarningMessage modal', () => {
   const src = fs.readFileSync(path.join(__dirname, '../src/host/trust.js'), 'utf8');
   assert.doesNotMatch(src, /showWarningMessage/);
   assert.match(src, /trustCard/);
 });
 
-test('B7: unknown folder starts without trusting', async () => {
+test('unknown folder starts without trusting', async () => {
   const root = path.join(__dirname, 'fixtures');
   const host = {
     context: { globalState: { get: () => ({}), update: async () => {} } },

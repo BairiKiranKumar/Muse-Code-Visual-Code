@@ -35,7 +35,7 @@ async function seed(page) {
   });
 }
 
-test('D-8: layout sizes without overlap or horizontal scroll', async () => {
+test('layout sizes without overlap or horizontal scroll', async () => {
   fs.mkdirSync(shotDir, { recursive: true });
   const browser = await chromium.launch();
   const context = await browser.newContext();

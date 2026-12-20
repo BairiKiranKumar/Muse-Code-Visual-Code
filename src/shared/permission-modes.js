@@ -1,5 +1,5 @@
 'use strict';
-/** Permission mode contract (release plan section 4). Single source for labels and descriptions. */
+/** Permission mode contract. Single source for labels and descriptions. */
 
 const { WRITE_TOOLS } = require('../review/editsim');
 

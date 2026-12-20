@@ -305,7 +305,7 @@ function App() {
   );
 }
 
-/** BoardUI dark mode follows VS Code body classes, including HC light (B20). */
+/** BoardUI dark mode follows VS Code body classes, including HC light. */
 function followEditorTheme() {
   const apply = () => {
     const { classList } = document.body;

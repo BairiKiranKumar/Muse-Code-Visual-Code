@@ -8,8 +8,7 @@ Report suspected vulnerabilities privately to **kirankumarbairi1999@gmail.com** 
 
 | Version | Supported |
 | --- | --- |
-| 3.0.x | Yes |
-| 2.0.x and older | No |
+| 1.0.x | Yes |
 
 ## Threat Model
 
@@ -23,10 +22,10 @@ Muse Code Panel is an unofficial VS Code front end for the Muse CLI. The extensi
 | --- | --- | --- |
 | Workspace cannot override the CLI path | `museCode.executablePath` is machine-scoped and listed in `restrictedConfigurations`; `pickExecutablePath` ignores workspace values (`src/host/cli.js`, `package.json`) | A malicious **machine-level** setting could still point at a hostile binary |
 | Relative CLI paths refused | `resolveExecutable` rejects paths with `/` or `\\` unless absolute (`src/host/cli.js`) | Bare names still resolve via PATH / install heuristics |
-| Folder trust before `--trust-workspace` | `decideTrust` + `scanTrustFiles` fingerprint; user modal stores choice per folder (`src/host/trust.js`, `src/security/trust-scan.js`) | Trust modal runs in the connect path today; startup-at-launch work in other lanes may move this to a panel card |
+| Folder trust before `--trust-workspace` | `decideTrust` + `scanTrustFiles` fingerprint; user modal stores choice per folder (`src/host/trust.js`, `src/security/trust-scan.js`) | Trust is asked in a panel card; trusting a hostile folder gives Muse full access to it |
 | Restricted Mode | VS Code `untrustedWorkspaces` support in `package.json`; panel shows Restricted Mode (`src/chat/webview.js`) | Does not block all Muse capabilities by itself |
 | Review hook fails closed | `hook/review-hook.js` exits non-zero on panel errors; tests in `test/review.test.js` | Only covers `write_file` / `edit_file`; shell and other tools are not intercepted |
-| Project hooks in untrusted folders | Muse CLI behavior (see release plan V4): user-level hooks still run | Project-local Muse hooks may still load when the folder is trusted |
+| Project hooks in untrusted folders | Muse CLI behavior: user-level hooks still run | Project-local Muse hooks may still load when the folder is trusted |
 
 ### Hostile model output
 
@@ -39,7 +38,7 @@ Muse Code Panel is an unofficial VS Code front end for the Muse CLI. The extensi
 | Webview CSP | `default-src 'none'`, nonce scripts/styles (`src/panel/webview.js`) | CSP does not apply to VS Code webview APIs; messages are validated, not full markup audit |
 | Panel message validation | `src/shared/protocol-validate.js` drops unknown or malformed messages | Validation does not inspect semantic safety of strings |
 | External links | `openExternal` only allows `https://` URLs (`src/chat/webview.js`) | Model could still surface deceptive link labels |
-| Permissions / modes | Mode contract in release plan; Auto approval scope `once` intended in Lane C | **Not fully verified in this branch** for all tool types |
+| Permissions / modes | `src/shared/permission-modes.js`; automatic approval only picks `once`-scope choices (`src/chat/modes.js`) | Shell commands depend on Muse's own sandbox and rules |
 
 ### Other local programs
 
@@ -67,7 +66,7 @@ Muse Code Panel is an unofficial VS Code front end for the Muse CLI. The extensi
 
 ## Dependencies
 
-Run `npm audit` in CI; Lane F0–F7 reported zero known vulnerabilities at phase 0. Third-party licences are built into the package (Lane E).
+Dependabot and CodeQL run on the repository. Third-party licences are generated into `media/THIRD-PARTY-NOTICES.txt` at build time and shipped in the package.
 
 ## Coordinated Disclosure
 

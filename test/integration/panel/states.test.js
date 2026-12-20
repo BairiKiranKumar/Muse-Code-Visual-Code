@@ -32,7 +32,7 @@ const states = [
 ];
 
 for (const s of states) {
-  test(`D-3: connection state ${s.name}`, async () => {
+  test(`connection state ${s.name}`, async () => {
     const browser = await chromium.launch();
     const page = await browser.newPage();
     await load(page);
@@ -47,7 +47,7 @@ for (const s of states) {
   });
 }
 
-test('D-3: usage view states and axe', async () => {
+test('usage view states and axe', async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage();
   await load(page);
@@ -70,7 +70,7 @@ test('D-3: usage view states and axe', async () => {
   await browser.close();
 });
 
-test('D-3: usage figures axe', async () => {
+test('usage figures axe', async () => {
   const browser = await chromium.launch();
   const context = await browser.newContext();
   const page = await context.newPage();
@@ -97,13 +97,13 @@ test('D-3: usage figures axe', async () => {
   });
   await page.waitForFunction(() => document.body.innerText.includes('5-hour limit'), { timeout: 5000 });
   const results = await new AxeBuilder({ page }).disableRules(['aria-allowed-attr']).analyze();
-  console.log(`[axe] D-3 usage figures: ${results.violations.length} violations`);
+  console.log(`[axe] usage figures: ${results.violations.length} violations`);
   assert.equal(results.violations.length, 0);
   await context.close();
   await browser.close();
 });
 
-test('D-3: trust card and mode overlays', async () => {
+test('trust card and mode overlays', async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage();
   await load(page);

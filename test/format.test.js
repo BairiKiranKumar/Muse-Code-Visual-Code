@@ -76,7 +76,7 @@ test('parseCliUsage parses muse usage --json allowance', () => {
   assert.equal(fmt.parseCliUsage('{"allowance":null}'), null);
 });
 
-test('B4: approvalAllowChoice picks once scope, never localPersistent first', () => {
+test('approvalAllowChoice picks once scope, never localPersistent first', () => {
   const persistentFirst = [
     { choiceId: 'save', decision: 'allow', scope: 'localPersistent' },
     { choiceId: 'once', decision: 'allow', scope: 'once' },

@@ -46,7 +46,7 @@ async function loadThemedState(page, themeKey) {
   await page.waitForSelector('[data-prompt]', { timeout: 5000 });
 }
 
-test('D-4: theme screenshots and axe color-contrast in four themes', async () => {
+test('theme screenshots and axe color-contrast in four themes', async () => {
   fs.mkdirSync(shotDir, { recursive: true });
   const browser = await chromium.launch();
   const context = await browser.newContext();

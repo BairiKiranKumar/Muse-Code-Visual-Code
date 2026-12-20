@@ -5,13 +5,13 @@ const assert = require('node:assert/strict');
 const pm = require('../src/shared/permission-modes');
 const modes = require('../src/chat/modes');
 
-test('B2: auto host profile is :ask-me with allowAll, not :auto-review', () => {
+test('auto host profile is :ask-me with allowAll, not :auto-review', () => {
   assert.equal(pm.PROFILES.auto, ':ask-me');
   assert.equal(pm.hostApprovalModeFor('auto', {}), 'allowAll');
   assert.equal(pm.hostApprovalModeFor('ask', {}), 'onRequest');
 });
 
-test('B3: ask fails closed to read-only host when review is off', () => {
+test('ask fails closed to read-only host when review is off', () => {
   assert.equal(pm.hostProfileFor('ask', { trusted: true, reviewState: 'off' }), ':read-only');
   assert.equal(pm.hostProfileFor('ask', { trusted: true, reviewState: 'error' }), ':read-only');
   assert.equal(pm.hostProfileFor('ask', { trusted: true, reviewState: 'on' }), ':ask-me');

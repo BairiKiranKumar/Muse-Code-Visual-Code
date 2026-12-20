@@ -8,7 +8,7 @@ const { CheckpointStore } = require('../src/security/checkpoints');
 
 const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'muse-cp-'));
 
-test('B19: prunes records older than 30 days (oldest first)', () => {
+test('prunes records older than 30 days (oldest first)', () => {
   const dir = temp();
   const store = new CheckpointStore(dir);
   const target = path.join(dir, 'f.txt');
@@ -27,7 +27,7 @@ test('B19: prunes records older than 30 days (oldest first)', () => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-test('B19: prunes oldest records when total size exceeds 200 MB', () => {
+test('prunes oldest records when total size exceeds 200 MB', () => {
   const dir = temp();
   const store = new CheckpointStore(dir);
   fs.mkdirSync(store.recordsDir('s'), { recursive: true });
@@ -48,7 +48,7 @@ test('B19: prunes oldest records when total size exceeds 200 MB', () => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-test('B19: 200 sequential writes do not slow down materially', () => {
+test('200 sequential writes do not slow down materially', () => {
   const dir = temp();
   const store = new CheckpointStore(dir);
   const target = path.join(dir, 'f.txt');
@@ -67,7 +67,7 @@ test('B19: 200 sequential writes do not slow down materially', () => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-test('B19: migrates legacy single-file checkpoints', () => {
+test('migrates legacy single-file checkpoints', () => {
   const dir = temp();
   const legacy = path.join(dir, 'legacy_session.json');
   fs.writeFileSync(legacy, JSON.stringify({

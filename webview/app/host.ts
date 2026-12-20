@@ -86,7 +86,7 @@ const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 const notify = () => { version += 1; listeners.forEach((listener) => listener()); };
 
-/** itemId → transcript index for O(1) updates while streaming (B18). */
+/** itemId → transcript index for O(1) updates while streaming. */
 export const itemIndex = new Map<string, number>();
 
 function syncItemIndex(transcript: Entry[]) {

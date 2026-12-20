@@ -42,7 +42,7 @@ async function readyPage() {
   return { browser, context, page };
 }
 
-test('D-7: axe reports no violations in approval harness state', async () => {
+test('axe reports no violations in approval harness state', async () => {
   const { browser, context, page } = await readyPage();
   try {
     const axe = await new AxeBuilder({ page })
@@ -57,7 +57,7 @@ test('D-7: axe reports no violations in approval harness state', async () => {
   }
 });
 
-test('B5: waiting card does not take focus from composer', async () => {
+test('waiting card does not take focus from composer', async () => {
   const { browser, context, page } = await readyPage();
   try {
     await page.focus('#composer');
@@ -72,7 +72,7 @@ test('B5: waiting card does not take focus from composer', async () => {
   }
 });
 
-test('B5: Ctrl+Enter focuses approval card', async () => {
+test('Ctrl+Enter focuses approval card', async () => {
   const { browser, context, page } = await readyPage();
   try {
     await page.focus('#composer');

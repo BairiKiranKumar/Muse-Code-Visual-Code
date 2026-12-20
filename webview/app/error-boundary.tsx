@@ -1,4 +1,4 @@
-/* Catches render errors so one bad row does not blank the panel (B9). */
+/* Catches render errors so one bad row does not blank the panel. */
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { RiErrorWarningFill } from '@remixicon/react';
 import { Button } from '@/components/base/buttons/button';

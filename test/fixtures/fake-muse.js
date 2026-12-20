@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-/** Minimal stdio MSP host for integration tests (F6+). Supports permission mode scripting. */
+/** Minimal stdio MSP host for integration tests. Supports permission mode scripting. */
 if (!process.argv.includes('serve')) process.exit(2);
 
 const mode = process.env.MUSE_FAKE_MODE || 'normal';

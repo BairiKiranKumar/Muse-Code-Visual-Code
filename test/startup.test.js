@@ -8,7 +8,7 @@ const root = path.join(__dirname, '..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 const manifest = JSON.parse(read('package.json'));
 
-test('B6: connects on editor startup without opening the panel', () => {
+test('connects on editor startup without opening the panel', () => {
   assert.ok(manifest.activationEvents.includes('onView:museCode.chat'));
   assert.ok(manifest.activationEvents.includes('onStartupFinished'),
     'extension must activate when the editor finishes starting');

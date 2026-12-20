@@ -21,7 +21,7 @@ test('panel harness loads bundle and accepts extension messages', async () => {
   await browser.close();
 });
 
-test('B9: one transcript entry error leaves the rest working', async () => {
+test('one transcript entry error leaves the rest working', async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage();
   await page.addInitScript(() => { window.__panelForceError = 'bad-entry'; });
