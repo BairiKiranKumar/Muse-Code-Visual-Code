@@ -32,7 +32,7 @@ function workspaceRoot() {
 }
 
 const hasWorkspace = () => Boolean(vscode.workspace.workspaceFolders && vscode.workspace.workspaceFolders.length);
-const executable = () => cli.resolveExecutable(config().get('executablePath'));
+const executable = () => cli.resolveExecutable(cli.pickExecutablePath(config().inspect('executablePath')));
 
 function cleanTier(tier) {
   if (!tier || /^\d+$/.test(String(tier)) || String(tier).length > 24) return '';

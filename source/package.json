@@ -258,6 +258,7 @@
         "museCode.executablePath": {
           "type": "string",
           "default": "muse",
+          "scope": "machine",
           "description": "Path to the Muse Code CLI executable. A bare name is resolved via PATH and common install locations."
         },
         "museCode.includeEditorContext": {
@@ -299,6 +300,7 @@
             "Plan mode (read-only)"
           ],
           "default": "ask",
+          "scope": "application",
           "description": "Permission mode for new chats."
         },
         "museCode.openDiffOnReview": {
@@ -322,6 +324,7 @@
             "Turn off for chats started here"
           ],
           "default": "muse",
+          "scope": "application",
           "description": "Contributor mode for chats started in this editor."
         }
       }
@@ -338,7 +341,12 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": "limited",
-      "description": "In Restricted Mode Muse is read-only and project skills and hooks are not loaded."
+      "description": "In Restricted Mode Muse is read-only and project skills and hooks are not loaded.",
+      "restrictedConfigurations": [
+        "museCode.executablePath",
+        "museCode.defaultMode",
+        "museCode.contributorMode"
+      ]
     },
     "virtualWorkspaces": false
   },

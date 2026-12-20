@@ -19,16 +19,26 @@ function windowsEngineIn(dir) {
   return '';
 }
 
+/** Only machine-wide or default `executablePath`; never workspace-level (B1). */
+function pickExecutablePath(inspected) {
+  if (!inspected || typeof inspected !== 'object') return 'muse';
+  const global = inspected.globalValue;
+  if (global != null && String(global).trim()) return String(global).trim();
+  const fallback = inspected.defaultValue;
+  return (fallback != null ? String(fallback) : 'muse').trim() || 'muse';
+}
+
 /**
  * `configured` is the `museCode.executablePath` setting. A full path wins; a bare
  * name is looked up in the usual install folders, since editors often start with
- * a minimal PATH.
+ * a minimal PATH. Relative paths (e.g. `./bin/muse`) are refused (B1).
  */
 function resolveExecutable(configured) {
   const name = (configured || 'muse').trim();
   const home = os.homedir();
   if (name.includes('/') || name.includes('\\')) {
     const expanded = name.replace(/^~(?=$|[/\\])/, home);
+    if (!path.isAbsolute(expanded)) return resolveExecutable('muse');
     if (process.platform === 'win32' && /\.cmd$/i.test(expanded)) {
       return windowsEngineIn(path.dirname(expanded)) || expanded;
     }
@@ -84,4 +94,4 @@ function runCapture(exe, args, cwd, timeoutMs = 10000) {
   });
 }
 
-module.exports = { windowsEngineIn, resolveExecutable, spawnMuse, runCapture };
+module.exports = { windowsEngineIn, pickExecutablePath, resolveExecutable, spawnMuse, runCapture };
