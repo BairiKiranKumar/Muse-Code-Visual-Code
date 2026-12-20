@@ -13,6 +13,7 @@ Lanes still add lines below this summary. Foundation work (F0–F7) is listed un
 - E1: Marketplace metadata (publisher, author, repository, bugs) and **Muse Code: Send Feedback**.
 - E2: Marketplace README with recorded panel screenshots, modes contract, privacy and limits.
 - E3: Changelog summary, contributing guide, code of conduct, support, and GitHub issue/PR templates.
+- E4: Generate media/THIRD-PARTY-NOTICES.txt at build time with full licence texts.
 
 ### Security
 

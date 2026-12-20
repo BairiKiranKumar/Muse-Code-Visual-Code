@@ -19,7 +19,7 @@ for (const [family, file] of [
   fs.copyFileSync(path.join(root, 'node_modules', '@fontsource-variable', family, 'files', file), path.join(out, 'fonts', file));
 }
 
-esbuild.buildSync({
+const webviewBuild = esbuild.buildSync({
   absWorkingDir: root,
   entryPoints: ['webview/app/main.tsx'],
   outfile: 'media/dist/webview.js',
@@ -31,13 +31,14 @@ esbuild.buildSync({
   jsx: 'automatic',
   define: { 'process.env.NODE_ENV': '"production"' },
   logLevel: 'warning',
+  metafile: true,
 });
 
 const tailwind = path.join(root, 'node_modules', '@tailwindcss', 'cli', 'dist', 'index.mjs');
 cp.execFileSync(process.execPath, [tailwind, '-i', 'app/app.css', '-o', '../media/dist/webview.css', '--minify'], { cwd: webview, stdio: 'inherit' });
 
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
-esbuild.buildSync({
+const extensionBuild = esbuild.buildSync({
   absWorkingDir: root,
   entryPoints: ['extension.js'],
   outfile: 'dist/extension.js',
@@ -48,4 +49,7 @@ esbuild.buildSync({
   external: ['vscode'],
   sourcemap: true,
   logLevel: 'warning',
+  metafile: true,
 });
+
+require('./notices').writeNotices(root, [webviewBuild.metafile, extensionBuild.metafile]);

@@ -360,6 +360,7 @@
   },
   "scripts": {
     "build": "node scripts/build.js",
+    "notices": "node scripts/build.js",
     "lint": "eslint .",
     "typecheck:ext": "tsc -p jsconfig.json",
     "typecheck": "tsc -p tsconfig.json && tsc -p jsconfig.json",
