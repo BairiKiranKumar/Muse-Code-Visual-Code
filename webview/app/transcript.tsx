@@ -9,7 +9,7 @@ import { Divider } from '@/components/base/divider/divider';
 import { Notification } from '@/components/base/notification/notification';
 import { cx } from '@/utils/cx';
 import { fileName, fmtNum, isLive, lines, parseArgs, plural, pretty, statusWord, toolName } from './format';
-import { send, type Subagent } from './host';
+import { dismissTrust, send, type Subagent } from './host';
 import { CARD, Clip, Disclosure, ErrorLine, IconButton, Markdown, StatusIcon, type Icon } from './ui';
 
 const TOOL_ICONS: Record<string, Icon> = {
@@ -329,8 +329,8 @@ export const TranscriptEntry = memo(function TranscriptEntry({ entry, sub }: { e
         <p className="text-body-regular text-text-secondary">Trusting loads this folder&apos;s skills, rules and hooks. Project hooks run outside the sandbox.</p>
         {entry.files.length ? <ul className="text-caption-1-regular text-text-secondary">{entry.files.map((f) => <li key={f}>{f}</li>)}{entry.moreCount ? <li>…and {entry.moreCount} more</li> : null}</ul> : null}
         <div className="flex flex-wrap gap-2">
-          <Button size="small" onClick={() => send('trustDecision', { trusted: true })}>Trust folder</Button>
-          <Button size="small" variant="secondary" onClick={() => send('trustDecision', { trusted: false })}>Not now</Button>
+          <Button size="small" onClick={() => { dismissTrust(); send('trustDecision', { trusted: true }); }}>Trust folder</Button>
+          <Button size="small" variant="secondary" onClick={() => { dismissTrust(); send('trustDecision', { trusted: false }); }}>Not now</Button>
         </div>
       </div>
     );

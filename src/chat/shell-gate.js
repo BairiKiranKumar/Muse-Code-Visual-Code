@@ -35,8 +35,10 @@ async function shellGate(payload, signal) {
   const gateId = `shell-${Date.now().toString(36)}`;
   return new Promise((resolve) => {
     const finish = (answer) => {
+      if (!this.shellGates.has(gateId)) return;
       this.shellGates.delete(gateId);
       this.updateBadge();
+      this.post({ type: 'approvalResolved', approvalId: gateId, decision: answer.decision });
       resolve(answer);
     };
     const card = {

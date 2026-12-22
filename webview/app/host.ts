@@ -285,6 +285,10 @@ const focusNext = () => requestAnimationFrame(() => {
   (next || composer.current)?.focus();
 });
 
+export function dismissTrust() {
+  set({ transcript: state.transcript.filter((e) => e.type !== 'trust') });
+}
+
 export function markBusy(key: string) {
   set({ prompts: state.prompts.map((p) => (p.key === key ? { ...p, busy: true } : p)) });
   focusNext();
@@ -462,7 +466,11 @@ const ON: Record<string, (m: any) => void> = {
     subagentFor(m.subagentId, { live: ((state.subagents[m.subagentId]?.live || '') + m.delta).slice(-4000) });
   },
   approval: ({ approval }) => addPrompt({ key: `approval-${approval.approvalId}`, type: 'approval', approval, busy: false }, `Muse needs permission for ${approval.toolName}`),
-  approvalResolved: (m) => dismissPrompt(`approval-${m.approvalId}`, /den|abort|reject|timed/i.test(m.decision || '') ? 'Denied' : 'Allowed'),
+  approvalResolved: (m) => {
+    const said = /den|abort|reject|timed/i.test(m.decision || '') ? 'Denied' : 'Allowed';
+    dismissPrompt(`approval-${m.approvalId}`, said);
+    dismissPrompt(`shell-${m.approvalId}`, said);
+  },
   review: ({ review }) => addPrompt({ key: `review-${review.reviewId}`, type: 'review', review, busy: false }, `Muse asks to edit ${review.file}`),
   reviewResolved: (m) => {
     const word = m.outcome === 'accepted' ? 'Accepted' : m.outcome === 'rejected' ? 'Rejected' : 'Cancelled';
@@ -497,15 +505,21 @@ const ON: Record<string, (m: any) => void> = {
   },
   trustCard: (m) => {
     if (m.dismissed) {
-      set({ transcript: state.transcript.filter((e) => e.type !== 'trust') });
+      dismissTrust();
       return;
     }
-    append({
-      key: nextKey('trust'),
-      type: 'trust',
-      folderName: m.folderName || 'folder',
-      files: m.files || [],
-      moreCount: Number(m.moreCount) || 0,
+    set({
+      transcript: [
+        ...state.transcript.filter((e) => e.type !== 'trust'),
+        {
+          key: nextKey('trust'),
+          type: 'trust',
+          folderName: m.folderName || 'folder',
+          files: m.files || [],
+          moreCount: Number(m.moreCount) || 0,
+        },
+      ],
+      pinRequest: state.pinRequest + 1,
     });
   },
   contextUsage: (m) => set({ context: m.row }),

@@ -9,7 +9,7 @@ import { Kbd } from '@/components/base/kbd/kbd';
 import { Radio, RadioGroup } from '@/components/base/radio/radio';
 import { cx } from '@/utils/cx';
 import { plural, toolName } from './format';
-import { dismissPrompt, focusComposer, markBusy, send, type Prompt } from './host';
+import { dismissPrompt, focusComposer, send, type Prompt } from './host';
 import { PanelErrorBoundary } from './error-boundary';
 import { CARD, ErrorLine, SHRINK, type Icon } from './ui';
 
@@ -62,7 +62,7 @@ function Review({ prompt }: { prompt: Extract<Prompt, { type: 'review' }> }) {
   const { review, busy } = prompt;
   const [feedback, setFeedback] = useState('');
   const decide = (decision: string) => {
-    markBusy(prompt.key);
+    dismissPrompt(prompt.key);
     send('reviewDecision', { reviewId: review.reviewId, decision, feedback });
   };
   return (
@@ -104,16 +104,16 @@ function Approval({ prompt }: { prompt: Extract<Prompt, { type: 'approval' }> })
       <div className="flex flex-col gap-1.5" data-arrows>
         {shell ? (
           <>
-            <Choice n={1} primary disabled={busy} onClick={() => { markBusy(prompt.key); send('shellGateDecision', { gateId: approval.approvalId, decision: 'allow' }); focusComposer(); }}>Yes</Choice>
-            <Choice n={2} disabled={busy} onClick={() => { markBusy(prompt.key); send('shellGateDecision', { gateId: approval.approvalId, decision: 'deny' }); focusComposer(); }}>No</Choice>
-            <Choice n={3} disabled={busy} onClick={() => { markBusy(prompt.key); send('shellGateDecision', { gateId: approval.approvalId, decision: 'allow', remember: true }); focusComposer(); }}>
+            <Choice n={1} primary disabled={busy} onClick={() => { dismissPrompt(prompt.key); send('shellGateDecision', { gateId: approval.approvalId, decision: 'allow' }); focusComposer(); }}>Yes</Choice>
+            <Choice n={2} disabled={busy} onClick={() => { dismissPrompt(prompt.key); send('shellGateDecision', { gateId: approval.approvalId, decision: 'deny' }); focusComposer(); }}>No</Choice>
+            <Choice n={3} disabled={busy} onClick={() => { dismissPrompt(prompt.key); send('shellGateDecision', { gateId: approval.approvalId, decision: 'allow', remember: true }); focusComposer(); }}>
               Yes, and don&apos;t ask again for this command in this chat
             </Choice>
           </>
         ) : order.map((c: any, i: number) => (
           <Choice key={c.choiceId} n={i + 1} primary={i === 0} disabled={busy} title={c.rulePreview}
             onClick={() => {
-              markBusy(prompt.key);
+              dismissPrompt(prompt.key);
               send('approvalChoice', { approvalId: approval.approvalId, choiceId: c.choiceId, feedback: feedback.trim() });
               focusComposer();
             }}>{c.label}</Choice>
@@ -143,7 +143,7 @@ function Question({ prompt }: { prompt: Extract<Prompt, { type: 'question' }> })
       return answer;
     });
     send('answerQuestion', { userInputId: question.userInputId, answers });
-    markBusy(prompt.key);
+    dismissPrompt(prompt.key);
   };
   const option = (o: any) => (
     <span className="flex flex-col text-start">

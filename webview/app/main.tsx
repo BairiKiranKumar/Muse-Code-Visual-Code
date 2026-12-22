@@ -80,7 +80,8 @@ function Banners() {
     <div className="flex max-h-[30vh] shrink-0 flex-col gap-2 overflow-y-auto px-2 pt-2">
       {list.map((b) => (
         <Notification key={`${b.id}:${b.text}`} className="shrink-0" title={b.text} icon={RiErrorWarningFill}
-          dismissible={Boolean(b.dismissible)} closeLabel="Dismiss" onDismiss={() => send('bannerAction', { id: b.id, action: 'dismiss' })}
+          dismissible={Boolean(b.dismissible)} closeLabel="Dismiss"
+          onDismiss={() => { set({ banners: banners.filter((x) => x.id !== b.id) }); send('bannerAction', { id: b.id, action: 'dismiss' }); }}
           actions={b.actions.map((a: any) => ({ label: a.label, variant: 'secondary' as const, onClick: () => send('bannerAction', { id: b.id, action: a.id }) }))} />
       ))}
     </div>

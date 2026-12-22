@@ -47,3 +47,39 @@ test('shell gate passes through outside ask mode', async () => {
   }, new AbortController().signal);
   assert.equal(answer.decision, 'allow');
 });
+
+test('shellGateDecision resolves gate and posts approvalResolved', async () => {
+  const posted = [];
+  const ctrl = {
+    sessionId: 'sess-1',
+    mode: 'ask',
+    effectiveMode() { return 'ask'; },
+    context: {
+      workspaceState: {
+        data: {},
+        get(key) { return this.data[key]; },
+        update(key, val) { this.data[key] = val; },
+      },
+    },
+    shellGates: new Map(),
+    post(msg) { posted.push(msg); },
+    updateBadge() {},
+    alertHidden() {},
+  };
+  const gatePromise = shell.shellGate.call(ctrl, {
+    tool_name: 'powershell',
+    tool_input: { command: 'echo hi' },
+  }, new AbortController().signal);
+  const gateMsg = posted.find((m) => m.type === 'shellGate');
+  assert.ok(gateMsg);
+  await shell.shellGateDecision.call(ctrl, gateMsg.gate.gateId, 'allow', false);
+  const answer = await gatePromise;
+  assert.equal(answer.decision, 'allow');
+  assert.equal(ctrl.shellGates.size, 0);
+  const resolved = posted.find((m) => m.type === 'approvalResolved');
+  assert.deepEqual(resolved, {
+    type: 'approvalResolved',
+    approvalId: gateMsg.gate.gateId,
+    decision: 'allow',
+  });
+});

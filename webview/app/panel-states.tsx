@@ -83,7 +83,7 @@ export function AutoConfirmDialog() {
       <h2 className="text-body-medium text-text-primary">Turn on Auto?</h2>
       <p className="text-body-regular text-text-secondary">{autoConfirmDetail}</p>
       <div className="flex flex-wrap gap-2">
-        <Button size="small" onClick={() => send('confirmAuto')}>Turn on Auto</Button>
+        <Button size="small" onClick={() => { set({ autoConfirmDetail: '' }); send('confirmAuto'); }}>Turn on Auto</Button>
         <Button size="small" variant="secondary" onClick={() => { set({ autoConfirmDetail: '' }); }}>Cancel</Button>
       </div>
     </div>
@@ -99,7 +99,7 @@ export function ModeDecisionCard() {
       <div className="flex flex-wrap gap-2">
         {modeCard.actions.map((a) => (
           <Button key={a.id} size="small" variant={a.id === 'enableReview' ? 'primary' : 'secondary'}
-            onClick={() => send('modeCardAction', { actionId: a.id })}>{a.label}</Button>
+            onClick={() => { set({ modeCard: null }); send('modeCardAction', { actionId: a.id }); }}>{a.label}</Button>
         ))}
       </div>
     </div>

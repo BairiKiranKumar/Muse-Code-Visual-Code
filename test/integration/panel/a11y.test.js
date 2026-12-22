@@ -85,3 +85,26 @@ test('Ctrl+Enter focuses approval card', async () => {
     await browser.close();
   }
 });
+
+test('choosing a prompt option immediately removes the card', async () => {
+  const { browser, context, page } = await readyPage();
+  try {
+    await page.evaluate(() => {
+      window.postMessage({
+        type: 'shellGate',
+        gate: { gateId: 'g1', toolName: 'Shell', command: 'echo hello' },
+      }, '*');
+    });
+    await page.waitForSelector('[data-prompt="shell-g1"]', { timeout: 5000 });
+    await page.waitForTimeout(600);
+    await page.click('[data-prompt="approval-a1"] [data-choice]');
+    await page.waitForFunction(() => !document.querySelector('[data-prompt="approval-a1"]'), { timeout: 5000 });
+    await page.click('[data-prompt="shell-g1"] [data-choice]');
+    await page.waitForFunction(() => !document.querySelector('[data-prompt="shell-g1"]'), { timeout: 5000 });
+    const remaining = await page.evaluate(() => document.querySelectorAll('[data-prompt]').length);
+    assert.equal(remaining, 0);
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
