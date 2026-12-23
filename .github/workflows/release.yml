@@ -1,0 +1,74 @@
+name: Release to Open VSX
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      preRelease:
+        description: Publish as an Open VSX pre-release
+        type: boolean
+        default: false
+
+jobs:
+  open-vsx:
+    name: Publish to Open VSX
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        shell: bash
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q --depth 1 origin "${GITHUB_SHA}" || git fetch -q --depth 1 origin "${GITHUB_REF}"
+          git checkout -q FETCH_HEAD
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify and build
+        run: |
+          npm run lint
+          npm run typecheck
+          npm test
+          npm run build
+
+      - name: Release check
+        run: |
+          if [ "${{ github.event.release.prerelease || inputs.preRelease }}" = "true" ]; then
+            npm run release:check -- --pre-release
+          else
+            npm run release:check
+          fi
+
+      - name: Package VSIX
+        run: |
+          if [ "${{ github.event.release.prerelease || inputs.preRelease }}" = "true" ]; then
+            npx @vscode/vsce@latest package --no-dependencies --pre-release
+          else
+            npx @vscode/vsce@latest package --no-dependencies
+          fi
+          echo "VSIX=$(ls *.vsix)" >> "$GITHUB_ENV"
+
+      - name: Publish to Open VSX
+        env:
+          OVSX_TOKEN: ${{ secrets.OVSX_TOKEN }}
+        run: |
+          if [ -z "$OVSX_TOKEN" ]; then
+            echo "OVSX_TOKEN secret is not configured." >&2
+            exit 1
+          fi
+          if [ "${{ github.event.release.prerelease || inputs.preRelease }}" = "true" ]; then
+            npx ovsx publish "$VSIX" -p "$OVSX_TOKEN" --pre-release
+          else
+            npx ovsx publish "$VSIX" -p "$OVSX_TOKEN"
+          fi
