@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.2.0] - 2026-12-23
+
+### Changed
+
+- Updated the extension icon and activity bar icon to the stylized `M` / `UNOFFICIAL` mark in the panel theme (`#1C1917` / `#E8DCC8`).
+- Replaced the `Copy reply` text button on agent messages with compact **Copy** and **Revert** icon buttons; clicking **Revert** pre-fills the composer to revert changes up to that point in the chat.
+
 ## [1.1.0] - 2026-12-23
 
 ### Fixed
