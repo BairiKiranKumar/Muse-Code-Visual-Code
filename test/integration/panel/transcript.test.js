@@ -88,3 +88,36 @@ test('failed tool row expanded', async () => {
   await page.waitForFunction(() => document.body.innerText.includes('Command was denied'), { timeout: 5000 });
   await browser.close();
 });
+
+test('agent message has copy and revert icon buttons and revert prefills composer', async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  await open(page);
+  await page.evaluate(() => {
+    window.postMessage({
+      type: 'items',
+      items: [
+        { itemId: 'u1', kind: 'userMessage', text: 'First' },
+        { itemId: 't1', kind: 'toolCall', tool: 'Edit', status: 'completed', filePath: 'a.ts' },
+        { itemId: 'a1', kind: 'agentMessage', text: 'First reply' },
+        { itemId: 'u2', kind: 'userMessage', text: 'Second' },
+        { itemId: 't2', kind: 'toolCall', tool: 'Write', status: 'completed', filePath: 'b.ts' },
+        { itemId: 'a2', kind: 'agentMessage', text: 'Second reply' },
+      ],
+    }, '*');
+  });
+  await page.waitForFunction(() => document.body.innerText.includes('Second reply'), { timeout: 5000 });
+  const copyButtons = page.getByRole('button', { name: 'Copy reply' });
+  assert.equal(await copyButtons.count(), 2);
+  await copyButtons.nth(0).click({ force: true });
+  const copied = await page.evaluate(() => window.__panelSent.some((m) => m.type === 'copyReply' && m.itemId === 'a1'));
+  assert.equal(copied, true);
+
+  const revertButtons = page.getByRole('button', { name: 'Revert changes up to here' });
+  await revertButtons.nth(0).click({ force: true });
+  assert.equal(await page.inputValue('#composer'), 'Revert all changes made up to message #1 in this chat (a.ts).');
+
+  await revertButtons.nth(1).click({ force: true });
+  assert.equal(await page.inputValue('#composer'), 'Revert all changes made up to message #2 in this chat (a.ts, b.ts).');
+  await browser.close();
+});

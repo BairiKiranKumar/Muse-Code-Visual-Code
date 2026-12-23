@@ -1,7 +1,7 @@
 /* Webview state and the message protocol with the extension host.
  * Everything shown comes from the host; nothing is invented. */
 import { useRef, useSyncExternalStore } from 'react';
-import { EFFORTS } from './format';
+import { EFFORTS, parseArgs, toolName } from './format';
 import { parseExtensionMessage } from '../../src/shared/protocol-validate.js';
 
 declare function acquireVsCodeApi(): { postMessage(message: unknown): void; getState(): Record<string, unknown>; setState(s: Record<string, unknown>): void };
@@ -157,6 +157,30 @@ export function insert(text: string) {
   const head = state.draft.slice(0, start);
   const gap = head && !/\s$/.test(head) ? ' ' : '';
   setDraft(head + gap + text + state.draft.slice(end), (head + gap + text).length);
+  focusComposer();
+}
+
+export function prefillRevert(itemId: string) {
+  const idx = state.transcript.findIndex((e) => e.key === itemId);
+  if (idx < 0) return;
+  const upTo = state.transcript.slice(0, idx + 1);
+  const turn = upTo.filter((e) => e.type === 'item' && e.item.kind === 'userMessage').length
+    || upTo.filter((e) => e.type === 'item' && e.item.kind === 'agentMessage').length;
+  const files = new Set<string>();
+  for (const e of upTo) {
+    if (e.type !== 'item' || e.item.kind !== 'toolCall') continue;
+    const name = toolName(e.item.tool);
+    if (!/^(Edit|Write|NotebookEdit|MultiEdit)/i.test(name)) continue;
+    const args = parseArgs(e.item.args);
+    const path = e.item.filePath || args?.file_path || args?.path;
+    if (typeof path === 'string' && path) files.add(path);
+  }
+  const fileList = [...files];
+  const prompt = fileList.length
+    ? `Revert all changes made up to message #${turn} in this chat (${fileList.join(', ')}).`
+    : `Revert all changes made up to message #${turn} in this chat.`;
+  showView('');
+  setDraft(prompt, prompt.length);
   focusComposer();
 }
 

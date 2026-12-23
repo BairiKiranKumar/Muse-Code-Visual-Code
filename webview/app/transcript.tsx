@@ -1,7 +1,7 @@
 /* The conversation: your messages, Muse's replies and everything it did on the way. */
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { useStore, type Entry } from './host';
-import { RiArrowGoBackLine, RiFileEditLine, RiSearchLine, RiTerminalBoxLine, RiFileTextLine, RiToolsLine, RiGlobalLine, RiRobot2Line } from '@remixicon/react';
+import { RiArrowGoBackLine, RiCheckLine, RiFileCopyLine, RiFileEditLine, RiSearchLine, RiTerminalBoxLine, RiFileTextLine, RiToolsLine, RiGlobalLine, RiRobot2Line } from '@remixicon/react';
 import { Button } from '@/components/base/buttons/button';
 import { LinkButton } from '@/components/base/buttons/link-button';
 import { Chip } from '@/components/base/badges/chip';
@@ -9,7 +9,7 @@ import { Divider } from '@/components/base/divider/divider';
 import { Notification } from '@/components/base/notification/notification';
 import { cx } from '@/utils/cx';
 import { fileName, fmtNum, isLive, lines, parseArgs, plural, pretty, statusWord, toolName } from './format';
-import { dismissTrust, send, type Subagent } from './host';
+import { dismissTrust, prefillRevert, send, type Subagent } from './host';
 import { CARD, Clip, Disclosure, ErrorLine, IconButton, Markdown, StatusIcon, type Icon } from './ui';
 
 const TOOL_ICONS: Record<string, Icon> = {
@@ -182,6 +182,7 @@ const sameAgentEntry = (a?: Extract<Entry, { type: 'item' }>, b?: Extract<Entry,
 );
 
 function AgentMessageBody({ itemId }: { itemId: string }) {
+  const [copied, setCopied] = useState(false);
   const entry = useStore(
     (s) => s.transcript.find((e) => e.key === itemId && e.type === 'item') as Extract<Entry, { type: 'item' }> | undefined,
     sameAgentEntry,
@@ -192,8 +193,16 @@ function AgentMessageBody({ itemId }: { itemId: string }) {
     <div className="group/agent flex w-full flex-col gap-1">
       <h2 className="sr-only">Muse</h2>
       <Markdown text={text} blockKey={itemId} />
-      <Button size="xs" variant="secondary" className="w-fit opacity-0 group-hover/agent:opacity-100 focus-visible:opacity-100"
-        onClick={() => send('copyReply', { itemId })}>Copy reply</Button>
+      <div className="flex items-center gap-1 opacity-0 transition-opacity group-hover/agent:opacity-100 focus-within:opacity-100">
+        <IconButton size="xs" icon={copied ? RiCheckLine : RiFileCopyLine} label={copied ? 'Copied' : 'Copy reply'}
+          onClick={() => {
+            send('copyReply', { itemId });
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 1500);
+          }} />
+        <IconButton size="xs" icon={RiArrowGoBackLine} label="Revert changes up to here"
+          onClick={() => prefillRevert(itemId)} />
+      </div>
     </div>
   ) : null;
 }
