@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.0] - 2026-12-23
+
+### Fixed
+
+- Prompt, trust folder, and dismissible banner cards are removed immediately when the user chooses an option instead of staying disabled and stacking.
+
 ## [1.0.0] - 2026-12-21
 
 First public release of Muse Code Panel (Unofficial), a VS Code front end for the Muse Code CLI you already run. Independent project, not made or endorsed by Meta.
